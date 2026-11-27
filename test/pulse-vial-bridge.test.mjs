@@ -2254,18 +2254,42 @@ test('overview-context-panel mounts unified right-side Context/Quota/Cache&Speed
 
     const sr = section.shadowRoot;
     assert.ok(sr);
+    const secs = sr.querySelectorAll('.sec');
+    assert.equal(secs.length, 3, 'Context, Quota, and Cache & Speed must be 3 peer top-level sections');
+    assert.deepEqual(
+      secs.map((n) => n.getAttribute('data-sec')),
+      ['ctx', 'quota', 'perf']
+    );
+    assert.equal(sr.querySelectorAll('.sec-ico').length, 3, 'each peer section must render an icon');
     assert.equal(sr.querySelector('.pct')?.textContent, '50% used');
     assert.equal(sr.querySelector('.cap')?.textContent, '256K / 512K');
     const rowLabels = [...sr.querySelectorAll('.lbl-text')].map((n) => n.textContent);
     assert.deepEqual(rowLabels, ['Messages', 'System tools', 'Free space']);
     assert.equal(sr.querySelectorAll('.q-tab').length, 2);
     assert.equal(sr.querySelectorAll('.q-row').length, 2);
-    assert.match(sr.querySelector('.perf-wrap')?.querySelector('.disc-cnt')?.textContent || '', /96% hit.*74\.3 t\/s/);
+    const ctxSec = sr.querySelector('[data-sec="ctx"]');
+    const quotaSec = sr.querySelector('[data-sec="quota"]');
+    const perfSec = sr.querySelector('[data-sec="perf"]');
+    assert.equal(ctxSec?.getAttribute('data-collapsed'), '0');
+    assert.equal(quotaSec?.getAttribute('data-collapsed'), '0');
+    assert.equal(perfSec?.getAttribute('data-collapsed'), '1');
+    assert.match(perfSec?.querySelector('.sec-meta')?.textContent || '', /96% hit.*74\.3 t\/s/);
+
+    // Collapsing Context must NOT affect Quota or Cache & Speed; each toggles independently
+    ctxSec.querySelector('.sec-head').dispatchEvent({ type: 'click' });
+    assert.equal(ctxSec.getAttribute('data-collapsed'), '1');
+    assert.equal(quotaSec.getAttribute('data-collapsed'), '0');
+    assert.equal(perfSec.getAttribute('data-collapsed'), '1');
+    perfSec.querySelector('.sec-head').dispatchEvent({ type: 'click' });
+    assert.equal(perfSec.getAttribute('data-collapsed'), '0');
+    quotaSec.querySelector('.sec-head').dispatchEvent({ type: 'click' });
+    assert.equal(quotaSec.getAttribute('data-collapsed'), '1');
 
     const dbg = api.getDebugState();
     assert.equal(dbg.mounted, true);
     assert.equal(dbg.hasBreakdown, true);
     assert.equal(dbg.quotaPoolsCount, 2);
+    assert.deepEqual(dbg.sectionsCollapsed, { ctx: true, quota: true, perf: false });
   } finally {
     api?.destroy();
     assert.equal(ovList.querySelector('#ag-prism-overview-context'), null);
