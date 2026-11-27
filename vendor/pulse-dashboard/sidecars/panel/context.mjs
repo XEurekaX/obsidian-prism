@@ -51,13 +51,46 @@ const CONTEXT_SOURCES=new Set([
  'Antigravity context window usage',
  'Antigravity post-compaction estimate',
 ]);
-export function contextMetrics(metadata,{model=null,sampledAt=null,compacted=false,estimatedAfterCompaction=false,source=null}={}){
+function sanitizeTokenBreakdown(raw){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return null;
+ const rawGroups=Array.isArray(raw.groups)?raw.groups:[];
+ const groups=[];
+ for(const g of rawGroups){
+  if(!g||typeof g!=='object'||groups.length>=16)continue;
+  const numTokens=count(g.numTokens);
+  if(numTokens===null)continue;
+  const name=typeof g.name==='string'?g.name.replace(/[\x00-\x1f\x7f]/g,'').trim().slice(0,64):'';
+  const type=typeof g.type==='string'?g.type.replace(/[\x00-\x1f\x7f]/g,'').trim().slice(0,48):'';
+  if(!name&&!type)continue;
+  const rawChildren=Array.isArray(g.children)?g.children:null;
+  const childCount=count(g.childCount)??(rawChildren?rawChildren.length:0);
+  const isChat=/CHAT_MESSAGES/i.test(type)||/^chat\s*messages$/i.test(name);
+  let children=null;
+  if(!isChat&&rawChildren&&rawChildren.length>0&&rawChildren.length<=64){
+   const clean=[];
+   for(const c of rawChildren){
+    if(!c||typeof c!=='object')continue;
+    const cn=typeof c.name==='string'?c.name.replace(/[\x00-\x1f\x7f]/g,'').trim().slice(0,64):'';
+    const ct=count(c.numTokens);
+    if(cn&&ct!==null&&ct>0)clean.push({name:cn,numTokens:ct});
+   }
+   clean.sort((a,b)=>b.numTokens-a.numTokens);
+   if(clean.length)children=clean.slice(0,32);
+  }
+  groups.push({name:name||type,type,numTokens,childCount,...(children?{children}:{})});
+ }
+ if(!groups.length)return null;
+ const totalTokens=count(raw.totalTokens)??groups.reduce((s,g)=>s+g.numTokens,0);
+ return {totalTokens,groups};
+}
+export function contextMetrics(metadata,{model=null,sampledAt=null,compacted=false,estimatedAfterCompaction=false,source=null,tokenBreakdown=null}={}){
  if(!metadata||typeof metadata!=='object'||Array.isArray(metadata))return null;
  const usedTokens=count(metadata.estimatedTokensUsed),rawMax=count(metadata.maxContextTokens);
  if(usedTokens===null)return null;
  const maxTokens=rawMax>0?rawMax:null,reference=modelContextReference(model);
  const isCompacted=compacted===true||estimatedAfterCompaction===true;
  const resolvedSource=typeof source==='string'&&CONTEXT_SOURCES.has(source)?source:'Antigravity context window metadata';
+ const breakdown=isCompacted?null:sanitizeTokenBreakdown(tokenBreakdown||metadata.tokenBreakdown);
  return {
   usedTokens,maxTokens,remainingTokens:maxTokens===null?null:Math.max(0,maxTokens-usedTokens),
   usedFraction:maxTokens===null?null:usedTokens/maxTokens,
@@ -70,6 +103,7 @@ export function contextMetrics(metadata,{model=null,sampledAt=null,compacted=fal
   model:formatModelName(model),
   sampledAt:typeof sampledAt==='string'&&Number.isFinite(Date.parse(sampledAt))?new Date(sampledAt).toISOString():null,
   source:resolvedSource,estimated:true,
+  ...(breakdown?{breakdown}:{}),
   ...(isCompacted?{compacted:true,estimatedAfterCompaction:true}:{}),
  };
 }
@@ -81,6 +115,6 @@ export function safeContext(value){
  const source=typeof value.source==='string'&&CONTEXT_SOURCES.has(value.source)?value.source:null;
  return contextMetrics(
   {estimatedTokensUsed:value.usedTokens,maxContextTokens:value.maxTokens},
-  {model:value.model,sampledAt:value.sampledAt,compacted:isCompacted,estimatedAfterCompaction:isCompacted,source}
+  {model:value.model,sampledAt:value.sampledAt,compacted:isCompacted,estimatedAfterCompaction:isCompacted,source,tokenBreakdown:value.breakdown||null}
  );
 }

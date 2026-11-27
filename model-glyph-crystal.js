@@ -204,14 +204,14 @@
     const svgW = (cls, sz, vb, inner) =>
       `<svg${cls ? ` class="${cls}"` : ''} width="${sz}" height="${sz}" viewBox="${vb}" fill="none" aria-hidden="true">${inner}</svg>`;
 
-    const renderSparkSvg = (size = 16, tier = 'auto', monochrome = false, className = '') => {
-      const extSvg = animatedIcons?.renderGoogleSparkOrbitSvg?.({ size, tier, monochrome, className });
-      if (extSvg) return extSvg;
+    const renderSparkSvg = (size = 15, tier = 'auto', monochrome = false, className = '') => {
+      const fill = monochrome ? 'currentColor' : '#669DF6';
+      const fillOp = tier === 'low' ? '0.45' : '1';
       return svgW(
         className,
         size,
         '0 0 24 24',
-        `<path d="M12 1.2c.25 0 .47.17.53.41c.21.79.48 1.56.8 2.31c1.23 2.86 3.39 5.02 6.25 6.25c.75.32 1.52.59 2.31.8c.24.06.41.28.41.53s-.17.47-.41.53a16 16 0 0 0-2.31.8c-2.86 1.23-5.02 3.39-6.25 6.25c-.32.75-.59 1.52-.8 2.31a.55.55 0 0 1-.53.41a.55.55 0 0 1-.53-.41a16 16 0 0 0-.8-2.31c-1.23-2.86-3.39-5.02-6.25-6.25a16 16 0 0 0-2.31-.8A.55.55 0 0 1 1.2 12c0-.25.17-.47.41-.53c.79-.21 1.56-.48 2.31-.8c2.86-1.23 5.02-3.39 6.25-6.25c.32-.75.59-1.52.8-2.31c.06-.24.28-.41.53-.41Z" fill="${monochrome ? 'currentColor' : '#669DF6'}"/>`
+        `<path class="ag-cs-glyph-body" d="M12 1.2c.25 0 .47.17.53.41c.21.79.48 1.56.8 2.31c1.23 2.86 3.39 5.02 6.25 6.25c.75.32 1.52.59 2.31.8c.24.06.41.28.41.53s-.17.47-.41.53a16 16 0 0 0-2.31.8c-2.86 1.23-5.02 3.39-6.25 6.25c-.32.75-.59 1.52-.8 2.31a.55.55 0 0 1-.53.41a.55.55 0 0 1-.53-.41a16 16 0 0 0-.8-2.31c-1.23-2.86-3.39-5.02-6.25-6.25a16 16 0 0 0-2.31-.8A.55.55 0 0 1 1.2 12c0-.25.17-.47.41-.53c.79-.21 1.56-.48 2.31-.8c2.86-1.23 5.02-3.39 6.25-6.25c.32-.75.59-1.52.8-2.31c.06-.24.28-.41.53-.41Z" fill="${fill}" fill-opacity="${fillOp}"/>`
       );
     };
 
@@ -222,7 +222,7 @@
     };
 
     const buildModelGlyphInnerSvg = (brand, tier, isMono = false) => {
-      if (brand === 'antigravity') return renderSparkSvg(16, tier || 'auto', isMono, 'ag-cs-model-glyph-svg');
+      if (brand === 'antigravity') return renderSparkSvg(15, tier || 'auto', isMono, 'ag-cs-model-glyph-svg');
       const d = BRAND_PATHS[brand] || BRAND_PATHS.gemini;
       const fixedLock =
         tier === 'fixed'
@@ -230,11 +230,9 @@
           : '';
       return svgW(
         'ag-cs-model-glyph-svg',
-        16,
-        '-4 -4 32 32',
-        '<g class="ag-cs-glyph-orbit-group"><ellipse class="ag-cs-glyph-orbit" cx="12" cy="12" rx="14.5" ry="6.2" transform="rotate(-24 12 12)"/><circle class="ag-cs-glyph-sat is-a" cx="25.2" cy="6.1" r="1.65"/><circle class="ag-cs-glyph-sat is-b" cx="-1.2" cy="17.9" r="1.25"/></g>' +
-          `<path class="ag-cs-glyph-body" d="${d}" fill-rule="evenodd"/><circle class="ag-cs-glyph-core" cx="12" cy="12" r="${brand === 'gemini' ? '2.7' : '2.1'}"/>` +
-          fixedLock
+        15,
+        '0 0 24 24',
+        `<path class="ag-cs-glyph-body" d="${d}" fill-rule="evenodd"/>` + fixedLock
       );
     };
 
@@ -313,7 +311,7 @@
           sa(glyph, 'data-brand', info.brand); sa(glyph, 'data-tier', info.tier); sa(glyph, 'data-selected', selStr); sa(glyph, 'data-mono', monoStr);
           glyph.innerHTML = buildPanelRowGlyphSvg(info.brand, info.tier, isSelected, isMono);
           sp(glyph, 'opacity', isSelected ? '1' : '0.78');
-          sp(glyph, 'filter', isSelected && info.brand !== 'openai' && !isMono ? 'drop-shadow(0 0 3px var(--glyph-glow))' : 'none');
+          sp(glyph, 'filter', 'none');
         }
       }
     };

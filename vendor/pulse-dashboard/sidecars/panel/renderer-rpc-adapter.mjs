@@ -401,8 +401,46 @@ export function normalizeRendererTrajectory(raw, cascadeId, modelLabelMap = null
     return stepOut;
   });
 
+  const projectTokenBreakdownNode = (tb) => {
+    if (!tb || typeof tb !== 'object' || !Array.isArray(tb.groups) || !tb.groups.length) return undefined;
+    const groups = [];
+    for (const g of tb.groups) {
+      if (!g || typeof g !== 'object' || groups.length >= 16) continue;
+      const numTokens = Number(g.numTokens);
+      if (!Number.isSafeInteger(numTokens) || numTokens < 0) continue;
+      const name = typeof g.name === 'string' ? g.name.slice(0, 64) : '';
+      const type = typeof g.type === 'string' ? g.type.slice(0, 48) : '';
+      const rawChildren = Array.isArray(g.children) ? g.children : null;
+      const childCount = Number.isSafeInteger(Number(g.childCount)) && Number(g.childCount) >= 0 ? Number(g.childCount) : (rawChildren ? rawChildren.length : 0);
+      const isChat = /CHAT_MESSAGES/i.test(type) || /^chat\s*messages$/i.test(name);
+      let children;
+      if (!isChat && rawChildren && rawChildren.length > 0 && rawChildren.length <= 64) {
+        children = rawChildren
+          .filter((c) => c && typeof c === 'object' && typeof c.name === 'string' && Number.isSafeInteger(Number(c.numTokens)) && Number(c.numTokens) > 0)
+          .map((c) => ({ name: c.name.slice(0, 64), numTokens: Number(c.numTokens) }))
+          .sort((a, b) => b.numTokens - a.numTokens)
+          .slice(0, 32);
+      }
+      groups.push({ name, type, numTokens, childCount, ...(children && children.length ? { children } : {}) });
+    }
+    if (!groups.length) return undefined;
+    const tot = Number(tb.totalTokens);
+    return { totalTokens: Number.isSafeInteger(tot) && tot >= 0 ? tot : groups.reduce((s, x) => s + x.numTokens, 0), groups };
+  };
+
+  let lastCwIdx = -1;
+  for (let i = rawGms.length - 1; i >= 0; i -= 1) {
+    const g = rawGms[i];
+    const cm = g && (g.chatModel || (g.metadata?.case === 'chatModel' ? g.metadata.value : null));
+    if (cm?.chatStartMetadata?.contextWindowMetadata?.tokenBreakdown) {
+      lastCwIdx = i;
+      break;
+    }
+  }
+
   const generatorMetadata = [];
-  for (const g of rawGms) {
+  for (let gmIdx = 0; gmIdx < rawGms.length; gmIdx += 1) {
+    const g = rawGms[gmIdx];
     if (!g || typeof g !== 'object') continue;
     const cm = g.chatModel || (g.metadata?.case === 'chatModel' ? g.metadata.value : null);
     if (!cm || typeof cm !== 'object') continue;
@@ -461,6 +499,7 @@ export function normalizeRendererTrajectory(raw, cascadeId, modelLabelMap = null
                 contextWindowMetadata: {
                   estimatedTokensUsed: cw.estimatedTokensUsed ?? cw.tokenBreakdown?.totalTokens,
                   maxContextTokens: cw.maxContextTokens,
+                  ...(gmIdx === lastCwIdx && cw.tokenBreakdown ? { tokenBreakdown: projectTokenBreakdownNode(cw.tokenBreakdown) } : {}),
                 },
               }
             : {}),
@@ -1384,6 +1423,47 @@ export function buildRendererRpcExpression(method, body = {}) {
           }
           return item;
         });
+        const projectTb = (tb) => {
+          if (!tb || typeof tb !== 'object' || !Array.isArray(tb.groups) || !tb.groups.length) return undefined;
+          const groups = [];
+          for (let j = 0; j < tb.groups.length && groups.length < 16; j += 1) {
+            const grp = tb.groups[j];
+            if (!grp || typeof grp !== 'object') continue;
+            const nt = numVal(grp.numTokens);
+            if (nt === undefined || nt < 0) continue;
+            const gName = typeof grp.name === 'string' ? grp.name.slice(0, 64) : '';
+            const gType = typeof grp.type === 'string' ? grp.type.slice(0, 48) : '';
+            const rawCh = Array.isArray(grp.children) ? grp.children : null;
+            const childCount = rawCh ? rawCh.length : 0;
+            const isChat = /CHAT_MESSAGES/i.test(gType) || /^chat\s*messages$/i.test(gName);
+            let children;
+            if (!isChat && rawCh && rawCh.length > 0 && rawCh.length <= 64) {
+              children = [];
+              for (let k = 0; k < rawCh.length; k += 1) {
+                const ch = rawCh[k];
+                const cnt = numVal(ch && ch.numTokens);
+                if (ch && typeof ch.name === 'string' && cnt !== undefined && cnt > 0) {
+                  children.push({ name: ch.name.slice(0, 64), numTokens: cnt });
+                }
+              }
+              children.sort((a, b) => b.numTokens - a.numTokens);
+              if (children.length > 32) children = children.slice(0, 32);
+            }
+            groups.push({ name: gName, type: gType, numTokens: nt, childCount, ...(children && children.length ? { children } : {}) });
+          }
+          if (!groups.length) return undefined;
+          const tot = numVal(tb.totalTokens);
+          return { totalTokens: tot !== undefined && tot >= 0 ? tot : groups.reduce((s, x) => s + x.numTokens, 0), groups };
+        };
+        let lastTbIdx = -1;
+        for (let i = rawGms.length - 1; i >= 0; i -= 1) {
+          const g = rawGms[i];
+          const cm = g && ((g.metadata && g.metadata.case === 'chatModel' && g.metadata.value) || g.chatModel);
+          if (cm && cm.chatStartMetadata && cm.chatStartMetadata.contextWindowMetadata && cm.chatStartMetadata.contextWindowMetadata.tokenBreakdown) {
+            lastTbIdx = i;
+            break;
+          }
+        }
         const gms = [];
         for (let i = 0; i < rawGms.length; i += 1) {
           const g = rawGms[i];
@@ -1438,6 +1518,7 @@ export function buildRendererRpcExpression(method, body = {}) {
                       ? {
                           estimatedTokensUsed: numVal(cw.estimatedTokensUsed ?? (cw.tokenBreakdown && cw.tokenBreakdown.totalTokens)),
                           maxContextTokens: numVal(cw.maxContextTokens),
+                          ...(i === lastTbIdx && cw.tokenBreakdown ? { tokenBreakdown: projectTb(cw.tokenBreakdown) } : {}),
                         }
                       : undefined,
                   }

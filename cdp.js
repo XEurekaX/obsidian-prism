@@ -7178,6 +7178,7 @@ const RUNTIME_PARTS = [
   'vial-core.js',
   'pulse-vial-bridge.js',
   'vendor/pulse-dashboard/inline-fallback.js',
+  'vendor/pulse-dashboard/overview-context-panel.js',
   'vendor/effort-slider/slider-coexist.js',
   'home-ripple-host.js',
   'model-glyph-crystal.js',
@@ -7433,7 +7434,8 @@ function preprocessPartToUnits(partName, rawSource) {
     partName === 'pulse-vial-bridge.js' ||
     partName === 'settings-panel.js' ||
     partName === 'home-studio-panel.js' ||
-    partName === 'vendor/pulse-dashboard/inline-fallback.js'
+    partName === 'vendor/pulse-dashboard/inline-fallback.js' ||
+    partName === 'vendor/pulse-dashboard/overview-context-panel.js'
   ) {
     return [{ key: partName, src: minifyEmbeddedCssTemplate(glslCleaned), prefix: '' }];
   }
@@ -12265,6 +12267,11 @@ const REMOVE_EXPRESSION = `(() => {
   delete globalThis.__agVialCore;
   delete globalThis.__agMotionEngine;
   delete globalThis.__agAnimatedIcons;
+  try { globalThis.__agPrismOverviewContext?.destroy?.(); } catch {}
+  try { document.getElementById('ag-prism-overview-context')?.remove?.(); } catch {}
+  try { document.querySelectorAll('[data-ag-ov-open]').forEach((n) => { n.removeAttribute('data-ag-ov-open'); n.style?.removeProperty?.('--ag-ov-w'); }); } catch {}
+  delete globalThis.__agPrismOverviewContext;
+  delete globalThis.__agPrismOverviewContextMod;
   delete globalThis.__agCsPulseVialBridge;
   delete globalThis.__agCsCrabAssets;
   delete globalThis.__agCsMascotCore;

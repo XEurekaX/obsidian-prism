@@ -34,6 +34,7 @@
   const motionEngine = GT.__agMotionEngine;
   const animatedIcons = GT.__agAnimatedIcons;
   const pulseVialBridgeMod = GT.__agCsPulseVialBridge;
+  const overviewContextMod = GT.__agPrismOverviewContextMod;
   const convAuraMod = GT.__agPrismConvAura;
   const smoothCaretMod = GT.__agPrismSmoothCaret;
   const getSettingsPanelMod = () => GT.__agPrismSettingsPanel || W.__agPrismSettingsPanel || null;
@@ -1690,6 +1691,7 @@
 
   // ── Pulse Physical Water Vial Bridge & Micro-Interactions ──────────────
   let pulseBridgeInst = null;
+  let overviewContextInst = null;
   let motionBinding = null;
   let wasContextCardOpen = false;
   const calibratedPulseFooters = new WeakSet();
@@ -1738,17 +1740,29 @@
   function ensurePulseBridge(forceSync = false) {
     healBlockedExternalPulseBar();
     syncContextCardOpenNotify();
-    if (destroyed || !isFn(pulseVialBridgeMod?.mountPulseVialBridge)) return;
+    if (destroyed) return;
     if (getTelemetryMode() === 'off') {
       if (pulseBridgeInst) { try { pulseBridgeInst.destroy?.(); } catch {} pulseBridgeInst = null; }
+      if (overviewContextInst) { try { overviewContextInst.destroy?.(); } catch {} overviewContextInst = null; }
       return;
     }
-    if (!pulseBridgeInst) {
-      try { pulseBridgeInst = pulseVialBridgeMod.mountPulseVialBridge({ win: W, doc: D }); } catch { pulseBridgeInst = null; }
-    } else if (forceSync && isFn(pulseBridgeInst.sync)) {
-      try {
-        void pulseBridgeInst.sync();
-      } catch {}
+    if (isFn(pulseVialBridgeMod?.mountPulseVialBridge)) {
+      if (!pulseBridgeInst) {
+        try { pulseBridgeInst = pulseVialBridgeMod.mountPulseVialBridge({ win: W, doc: D }); } catch { pulseBridgeInst = null; }
+      } else if (forceSync && isFn(pulseBridgeInst.sync)) {
+        try {
+          void pulseBridgeInst.sync();
+        } catch {}
+      }
+    }
+    if (isFn(overviewContextMod?.mountOverviewContextPanel)) {
+      if (!overviewContextInst) {
+        try { overviewContextInst = overviewContextMod.mountOverviewContextPanel({ win: W, doc: D }); } catch { overviewContextInst = null; }
+      } else if (forceSync && isFn(overviewContextInst.sync)) {
+        try {
+          overviewContextInst.sync();
+        } catch {}
+      }
     }
   }
 
@@ -1771,7 +1785,7 @@
   };
 
   const OWN_PLUGIN_SELECTOR =
-    '.ag-cs-home-panel-seat, .ag-cs-ripple-host, .ag-cs-conv-aura-host, .ag-cs-crab, .ag-cs-prism-rim-cv, .ag-cs-model-glyph, [data-testid="orchestrator-effort-bar"], .ag-cs-thinking-spark, .ag-cs-smooth-caret, .ag-cs-liftoff-veil, .ag-cs-sidebar-glide-pill, .ag-cs-pill-glide, .ag-cs-stream-chunk, .ag-cs-thought-chunk, .ag-anim-icon, .ag-prism-omni-menu, .ag-prism-omni-pane, .ag-cs-ctx-menu, .ag-cs-ctx-toast, [data-ag-prism-omni-owned="1"], [data-ag-prism-sidebar-owned="1"], .ces-ag-section, .ces-set, #ag-codex-effort-slider-styles, #ag-pulse-status-bar, [data-ag-prism-pulse-bar], [data-ag-prism-fallback="1"], #context-card, #' +
+    '.ag-cs-home-panel-seat, .ag-cs-ripple-host, .ag-cs-conv-aura-host, .ag-cs-crab, .ag-cs-prism-rim-cv, .ag-cs-model-glyph, [data-testid="orchestrator-effort-bar"], .ag-cs-thinking-spark, .ag-cs-smooth-caret, .ag-cs-liftoff-veil, .ag-cs-sidebar-glide-pill, .ag-cs-pill-glide, .ag-cs-stream-chunk, .ag-cs-thought-chunk, .ag-anim-icon, .ag-prism-omni-menu, .ag-prism-omni-pane, .ag-cs-ctx-menu, .ag-cs-ctx-toast, [data-ag-prism-omni-owned="1"], [data-ag-prism-sidebar-owned="1"], .ces-ag-section, .ces-set, #ag-codex-effort-slider-styles, #ag-pulse-status-bar, [data-ag-prism-pulse-bar], [data-ag-prism-fallback="1"], #ag-prism-overview-context, [data-ag-prism-ov-ctx="1"], #context-card, #' +
     SETTINGS_SEC_ID +
     ', #ag-prism-css, #ag-prism-omni-css, #ag-prism-sidebar-studio-css, #ag-prism-periodic-picker-root, #ag-prism-periodic-picker-css, .ag-pp-hold-ring, .ag-pp-mini-keycap, #ag-claude-style-css, #ag-prism-motion-off-css, #ag-prism-host-alert-css, ' +
     EXT_ZH_UI_SEL;
@@ -2946,6 +2960,7 @@
     if (isFn(W.removeEventListener)) for (const [ev, fn, opt] of WIN_LISTENERS) safe(() => W.removeEventListener(ev, fn, opt));
     safe(() => motionBinding?.unbind?.()); motionBinding = null;
     safe(() => pulseBridgeInst?.destroy?.()); pulseBridgeInst = null;
+    safe(() => overviewContextInst?.destroy?.()); overviewContextInst = null;
     safe(() => hostEnhancerCtl.destroy?.());
     modelGlyphCtl.teardownCrystalMount();
     if (Array.isArray(GT.__agCsCleanups)) {

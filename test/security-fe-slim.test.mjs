@@ -174,34 +174,8 @@ test('GLSL minifyGlsl preserves preprocessor directives, interfaces, structs, sw
     },
     {
       file: 'vial-core.js',
-      expectedCount: 2,
-      mustKeepPerShader: [
-        ['a_pos', 'v_uv', 'gl_Position', 'main'],
-        [
-          'v_uv',
-          'outColor',
-          'u_res',
-          'u_time',
-          'u_dark',
-          'u_fill',
-          'u_tilt',
-          'u_tint',
-          'u_camp',
-          'u_accent',
-          'u_critical',
-          'u_pendant',
-          'u_wetL',
-          'u_wetR',
-          'u_hoverSlice',
-          'u_wave',
-          'u_drops',
-          'u_bubbles',
-          'u_bubShape',
-          'u_raySlope',
-          'u_ratios',
-          'main',
-        ],
-      ],
+      expectedCount: 0,
+      mustKeepPerShader: [],
     },
   ];
 
@@ -223,7 +197,7 @@ test('GLSL minifyGlsl preserves preprocessor directives, interfaces, structs, sw
       }
     });
   }
-  assert.ok(totalRawBytes - totalMinBytes > 12000, `Expected significant GLSL size reduction, got ${totalRawBytes} -> ${totalMinBytes}`);
+  assert.ok(totalRawBytes - totalMinBytes > 7500, `Expected significant GLSL size reduction, got ${totalRawBytes} -> ${totalMinBytes}`);
 });
 
 test('CSS minifyCss safely shortens 6-digit hex colors in declarations while preserving ID selectors, 8-digit hex, strings, and url()', () => {

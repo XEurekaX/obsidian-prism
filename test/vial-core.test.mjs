@@ -248,7 +248,7 @@ test('hoveredSlice change wakes 0fps sleep for 1 optical focus-ring frame and im
   }
 });
 
-test('mountPhysicalWaterVial renders high-contrast daylight borosilicate glass & cobalt-sky column in 2D fallback mode', () => {
+test('mountPhysicalWaterVial renders modern flat Codex-style 2D segmented meter without gradients or WebGL2 glass', () => {
   const prevDoc = globalThis.document;
   delete globalThis.document;
 
@@ -271,7 +271,9 @@ test('mountPhysicalWaterVial renders high-contrast daylight borosilicate glass &
     });
 
     assert.equal(inst.getDebugState().rendererMode, '2d');
+    assert.equal(inst.getDebugState().flatMode, true);
     assert.deepEqual(canvas.drawnLabels.slice(0, 3), ['128k', '256k', '384k']);
+    assert.equal(canvas.gradStops.length, 0, 'Flat Codex meter must not create glossy linear gradients');
 
     canvas.drawnLabels.length = 0;
     curState = { ...curState, maxTokens: 256000 };
@@ -283,172 +285,27 @@ test('mountPhysicalWaterVial renders high-contrast daylight borosilicate glass &
     inst.step(0.016);
     assert.deepEqual(canvas.drawnLabels.slice(0, 3), ['250k', '500k', '750k']);
 
-    // 浅色白昼模式对比度校验：管壁折射 rgba(30, 64, 175, 0.28)、皇家钴蓝-晴空蓝水柱、rgba(30, 41, 59, 0.62) 刻度字
+    // Daylight flat zinc segments & crisp slate tick labels, zero gradients
     canvas.fillStyles.length = 0;
     canvas.gradStops.length = 0;
     curState = { ...curState, isDark: false, fill: 0.42, streaming: false };
     inst.step(0.016);
 
-    assert.ok(
-      canvas.gradStops.some(([, c]) => c === 'rgba(30, 64, 175, 0.28)'),
-      'Daylight 2D glass must render rgba(30, 64, 175, 0.28) refraction rim'
-    );
-    assert.ok(
-      canvas.gradStops.some(([, c]) => c.includes('29, 78, 216')),
-      'Daylight 2D water column must ground in Royal Cobalt (#1D4ED8)'
-    );
-    assert.ok(
-      canvas.gradStops.some(([, c]) => c.includes('2, 132, 199')),
-      'Daylight 2D water column must rise to Clear Sky Blue (#0284C7)'
-    );
+    assert.equal(canvas.gradStops.length, 0, 'Daylight flat meter must use zero gradients');
+    assert.ok(canvas.fillStyles.includes('#52525b'), 'Daylight flat meter must render crisp zinc-600 primary fill');
+    assert.ok(canvas.fillStyles.includes('#18181b'), 'Daylight flat meter must render crisp zinc-900 top segment');
     assert.ok(
       canvas.fillStyles.includes('rgba(30, 41, 59, 0.62)'),
       'Daylight scale tick labels must use crisp slate rgba(30, 41, 59, 0.62)'
     );
 
-    inst.spawnDroplet();
-    canvas.dispatch('pointerdown', { clientX: 46, clientY: 112 });
-    canvas.dispatch('pointermove', { clientX: 28, clientY: 110 });
-    canvas.dispatch('pointermove', { clientX: 40, clientY: 108 });
-    canvas.dispatch('pointerleave');
-
-    curState = { ...curState, camp: 'claude', isDark: false, critical: true, fill: 0.90, hoveredSlice: 1 };
-    inst.step(0.016);
-    assert.ok(inst.getDebugState().waveEnergy > 0.5);
-
     inst.dispose();
-    for (const set of canvas.listeners.values()) {
-      assert.equal(set.size, 0, 'dispose() must detach all pointer listeners cleanly');
-    }
   } finally {
     if (prevDoc !== undefined) globalThis.document = prevDoc;
   }
 });
 
-test('mountPhysicalWaterVial mounts WebGL2 borosilicate daylight + deep-sea ionized shader pipeline and falls back gracefully', () => {
-  const prevDoc = globalThis.document;
-  const shaderSources = [];
-  let lostContextCalled = 0;
-  let programDeleted = 0;
-  let bufferDeleted = 0;
-  let drawArraysCount = 0;
-  let shouldFailCompile = false;
-
-  globalThis.document = {
-    createElement(tag) {
-      assert.equal(String(tag).toLowerCase(), 'canvas');
-      return {
-        width: 96,
-        height: 220,
-        getContext(kind) {
-          if (kind !== 'webgl2') return null;
-          return {
-            VERTEX_SHADER: 0x8b31,
-            FRAGMENT_SHADER: 0x8b30,
-            COMPILE_STATUS: 0x8b81,
-            LINK_STATUS: 0x8b82,
-            ARRAY_BUFFER: 0x8892,
-            STATIC_DRAW: 0x88e4,
-            FLOAT: 0x1406,
-            COLOR_BUFFER_BIT: 0x4000,
-            TRIANGLE_STRIP: 0x0005,
-            createShader: (type) => ({ type }),
-            shaderSource: (_sh, src) => shaderSources.push(src),
-            compileShader() {},
-            getShaderParameter: () => !shouldFailCompile,
-            getShaderInfoLog: () => 'mock compile failure',
-            deleteShader() {},
-            createProgram: () => ({ id: 'prog' }),
-            attachShader() {},
-            linkProgram() {},
-            getProgramParameter: () => true,
-            getProgramInfoLog: () => '',
-            deleteProgram: () => { programDeleted++; },
-            createBuffer: () => ({ id: 'buf' }),
-            bindBuffer() {},
-            bufferData() {},
-            deleteBuffer: () => { bufferDeleted++; },
-            getAttribLocation: () => 0,
-            enableVertexAttribArray() {},
-            vertexAttribPointer() {},
-            getUniformLocation: (_p, name) => ({ name }),
-            viewport() {},
-            clearColor() {},
-            clear() {},
-            useProgram() {},
-            uniform1f() {},
-            uniform2f() {},
-            uniform3f() {},
-            uniform3fv() {},
-            uniform1fv() {},
-            uniform2fv() {},
-            uniform4fv() {},
-            drawArrays: () => { drawArraysCount++; },
-            getExtension: (ext) => (ext === 'WEBGL_lose_context' ? { loseContext() { lostContextCalled++; } } : null),
-          };
-        },
-      };
-    },
-  };
-
-  try {
-    const canvas = createMock2DCanvas();
-    const inst = vialCore.mountPhysicalWaterVial(canvas, {
-      fill: 0.48,
-      streaming: true,
-      getState: () => ({
-        isDark: false,
-        camp: 'claude',
-        critical: false,
-        fill: 0.48,
-        ratios: [0.09, 0.27, 0.12],
-        hoveredSlice: 0,
-        streaming: true,
-      }),
-    });
-
-    assert.equal(inst.getDebugState().rendererMode, 'webgl2');
-    assert.equal(shaderSources.length, 2);
-    assert.match(shaderSources[1], /#version 300 es/);
-    assert.match(shaderSources[1], /RC_OUT = 14\.5/);
-    assert.match(shaderSources[1], /DAY_AIR = vec3\(0\.880, 0\.920, 0\.980\)/);
-    assert.match(shaderSources[1], /DAY_RIM_REF = vec3\(0\.118, 0\.251, 0\.686\)/);
-    assert.match(shaderSources[1], /DAY_ROYAL = vec3\(0\.114, 0\.306, 0\.847\)/);
-    assert.match(shaderSources[1], /DAY_SKY = vec3\(0\.008, 0\.518, 0\.780\)/);
-    assert.match(shaderSources[1], /DAY_VIOLET = vec3\(0\.486, 0\.227, 0\.929\)/);
-    assert.match(shaderSources[1], /DAY_AMBER_RED = vec3\(0\.918, 0\.345, 0\.047\)/);
-    assert.ok(drawArraysCount >= 1);
-    assert.ok(canvas.getDrawImageCalls() >= 1);
-
-    inst.impulse(1.8);
-    inst.spawnDroplet();
-    inst.step(0.016);
-    assert.ok(drawArraysCount >= 2);
-
-    inst.dispose();
-    assert.equal(programDeleted, 1);
-    assert.equal(bufferDeleted, 1);
-    assert.equal(lostContextCalled, 1);
-
-    shouldFailCompile = true;
-    const fbCanvas = createMock2DCanvas();
-    const origWarn = console.warn;
-    console.warn = () => {};
-    let fbInst;
-    try {
-      fbInst = vialCore.mountPhysicalWaterVial(fbCanvas, { fill: 0.4 });
-    } finally {
-      console.warn = origWarn;
-    }
-    assert.equal(fbInst.getDebugState().rendererMode, '2d');
-    fbInst.dispose();
-  } finally {
-    if (prevDoc === undefined) delete globalThis.document;
-    else globalThis.document = prevDoc;
-  }
-});
-
-test('OP-3.5 vial-core accentTone response: mono silver-titanium, iris, amber, and warm-follow wake from 0fps sleep cleanly', () => {
+test('OP-3.5 vial-core flat accentTone response: default Codex mono, cobalt, iris, and amber wake from 0fps sleep cleanly', () => {
   const prevDoc = globalThis.document;
   delete globalThis.document;
 
@@ -473,41 +330,28 @@ test('OP-3.5 vial-core accentTone response: mono silver-titanium, iris, amber, a
       getState: () => curState,
     });
     assert.equal(inst.isSettled(), true, 'Must settle immediately when reduceMotion is true');
+    assert.ok(canvas.fillStyles.includes('#52525b'), 'Default follow accent must render Codex neutral zinc');
 
-    // Switching accentTone to mono must invalidate settled signature, wake for 1 frame, and render silver-titanium without cobalt blue
-    curState = { ...curState, accentTone: 'mono' };
+    // Switching accentTone to cobalt wakes 0fps loop and renders flat matte blue
+    curState = { ...curState, accentTone: 'cobalt' };
     assert.equal(inst.isSettled(), false, 'Changing accentTone must mark visual signature dirty to wake 0fps loop');
-    canvas.gradStops.length = 0;
+    canvas.fillStyles.length = 0;
     inst.step(0.016);
-    assert.equal(inst.isSettled(), true, 'Must re-settle immediately after rendering updated mono frame');
-    assert.ok(
-      canvas.gradStops.some(([, c]) => c.includes('82, 82, 91')),
-      'Mono daylight column must render neutral zinc/titanium stops'
-    );
-    assert.equal(
-      canvas.gradStops.some(([, c]) => c.includes('29, 78, 216') || c.includes('2, 132, 199')),
-      false,
-      'Mono daylight column must NOT contain cobalt/sky blue stops'
-    );
+    assert.equal(inst.isSettled(), true, 'Must re-settle immediately after rendering updated cobalt frame');
+    assert.ok(canvas.fillStyles.includes('#2563eb'), 'Cobalt accent must render flat matte blue');
 
-    // Switching to warm + follow automatically adopts amber spectrum
-    curState = { ...curState, accentTone: 'follow', palette: 'warm' };
+    // Switching to amber renders flat amber palette
+    curState = { ...curState, accentTone: 'amber' };
     assert.equal(inst.isSettled(), false);
-    canvas.gradStops.length = 0;
+    canvas.fillStyles.length = 0;
     inst.step(0.016);
-    assert.ok(
-      canvas.gradStops.some(([, c]) => c.includes('217, 119, 6')),
-      'Warm palette + follow accent must render warm amber liquid spectrum'
-    );
+    assert.ok(canvas.fillStyles.includes('#d97706'), 'Amber accent must render flat amber');
 
-    // Switching to iris renders violet/iris spectrum
-    curState = { ...curState, accentTone: 'iris', palette: 'obsidian' };
-    canvas.gradStops.length = 0;
+    // Switching to iris renders flat iris violet palette
+    curState = { ...curState, accentTone: 'iris' };
+    canvas.fillStyles.length = 0;
     inst.step(0.016);
-    assert.ok(
-      canvas.gradStops.some(([, c]) => c.includes('124, 58, 237')),
-      'Iris accent must render violet/iris liquid spectrum'
-    );
+    assert.ok(canvas.fillStyles.includes('#7c3aed'), 'Iris accent must render flat iris violet');
 
     inst.dispose();
   } finally {

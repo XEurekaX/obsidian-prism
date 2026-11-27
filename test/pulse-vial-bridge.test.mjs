@@ -545,17 +545,17 @@ test('peaceful coexistence: preserves #ag-pulse-status-bar, __agPulseRuntimeVers
     assert.ok(styleEl.textContent.includes('rgba(255,255,255,.06)'), 'Rail must use subtle 1px divider');
     assert.ok(styleEl.textContent.includes('box-shadow:none'), 'Vial well must float cleanly without dark pit shadow in dark mode');
     assert.ok(styleEl.textContent.includes('.pv-btn::before') && styleEl.textContent.includes('.card-language'));
-    assert.equal(originalHost.style.getPropertyValue('--pv-tint'), '#3186ff');
+    assert.equal(originalHost.style.getPropertyValue('--pv-tint'), '#a1a1aa');
     assert.equal(st.vialDebug.fallingCount, 0);
     const segColors = [...sr.querySelectorAll('[data-layer-slice]')].map((n) => n.style.getPropertyValue('--sc'));
-    assert.deepEqual(segColors, ['#1b49b2', '#3186ff', '#5cc6fc']);
+    assert.deepEqual(segColors, ['#52525b', '#a1a1aa', '#e4e4e7']);
     const card = sr.getElementById('context-card');
     assert.equal(card.getAttribute('data-ag-pulse-vial-mode'), 'vial');
     assert.equal(card.getAttribute('data-ag-pulse-card-width'), '396');
     assert.equal(card.style.getPropertyValue('--pv-cx'), '-108px');
 
     const toggleBtn = sr.querySelector('[data-ag-pulse-vial-toggle="1"]');
-    assert.equal(toggleBtn?.textContent, 'Vial', 'Unset language must default cleanly to English without Chinese leak');
+    assert.equal(toggleBtn?.textContent, 'Meter', 'Unset language must default cleanly to English without Chinese leak');
     const canvas = sr.querySelector('canvas[data-vial-canvas="true"]');
     assert.ok(canvas);
 
@@ -1151,7 +1151,7 @@ test('v0.9.1 live compatibility: [data-ag-pulse-bar="true"][data-scope="main"] h
     assert.equal(v9Host.getAttribute('data-pv-pal'), 'warm');
     assert.equal(v9Host.getAttribute('data-pv-accent'), 'mono');
     assert.equal(v9Host.getAttribute('data-pv-corners'), 'soft');
-    assert.equal(v9Host.style.getPropertyValue('--ac'), '#94a3b8');
+    assert.equal(v9Host.style.getPropertyValue('--ac'), '#a1a1aa');
 
     // Route safety guard: data-layout="blocked" treats card as closed & sleeps rAF at 0fps
     v9Host.setAttribute('data-layout', 'blocked');
@@ -1267,22 +1267,22 @@ test('OP-5.2 / HS-8.3 / UX-9 & <31,000B gate: light+warm alabaster alignment, ta
     const toggleBtn = sr.querySelector('[data-ag-pulse-vial-toggle="1"]');
     const segs = sr.querySelectorAll('[data-layer-slice]');
     const taskSplit = sr.querySelector('[data-ag-pulse-qtask="1"]');
-    assert.equal(toggleBtn.textContent, 'Vial', 'Unset language must default to English without Chinese leak');
+    assert.equal(toggleBtn.textContent, 'Meter', 'Unset language must default to English without Chinese leak');
     env.doc.documentElement.setAttribute('data-ag-cs-lang', 'auto');
     for (const rec of observerRecords) rec.cb([]);
-    assert.equal(toggleBtn.textContent, 'Vial', 'auto without Chinese navigator.language must stay clean English');
+    assert.equal(toggleBtn.textContent, 'Meter', 'auto without Chinese navigator.language must stay clean English');
 
     for (const [langAttr, expToggle, expSplitRe, expToolRe] of [
-      ['zh-CN', '实体试管', /主会话 .* Swarm\/子代理\(3\)/, /工具输出/],
-      ['yue', '实体试管', /主会话 .* Swarm\/子代理\(3\)/, /工具输出/],
-      ['zh-TW', '實體試管', /主會話 .* Swarm\/子代理\(3\)/, /工具輸出/],
-      ['zh-HK', '實體試管', /主會話 .* Swarm\/子代理\(3\)/, /工具輸出/],
-      ['en', 'Vial', /Main .* Swarm\/Sub\(3\)/, /Tool Output/],
-      ['ja', '試験管', /メイン .* Swarm\/サブ\(3\)/, /ツール出力/],
-      ['ko', '시험관', /메인 .* Swarm\/서브\(3\)/, /도구 출력/],
-      ['es', 'Tubo', /Principal .* Swarm\/Sub\(3\)/, /Salida/],
-      ['fr', 'Fiole', /Principal .* Swarm\/Sous\(3\)/, /Outils/],
-      ['de', 'Gefäß', /Haupt .* Swarm\/Sub\(3\)/, /Ausgabe/],
+      ['zh-CN', '刻度柱', /主会话 .* Swarm\/子代理\(3\)/, /工具输出/],
+      ['yue', '刻度柱', /主会话 .* Swarm\/子代理\(3\)/, /工具输出/],
+      ['zh-TW', '刻度柱', /主會話 .* Swarm\/子代理\(3\)/, /工具輸出/],
+      ['zh-HK', '刻度柱', /主會話 .* Swarm\/子代理\(3\)/, /工具輸出/],
+      ['en', 'Meter', /Main .* Swarm\/Sub\(3\)/, /Tool Output/],
+      ['ja', 'メーター', /メイン .* Swarm\/サブ\(3\)/, /ツール出力/],
+      ['ko', '미터', /메인 .* Swarm\/서브\(3\)/, /도구 출력/],
+      ['es', 'Medidor', /Principal .* Swarm\/Sub\(3\)/, /Salida/],
+      ['fr', 'Jauge', /Principal .* Swarm\/Sous\(3\)/, /Outils/],
+      ['de', 'Skala', /Haupt .* Swarm\/Sub\(3\)/, /Ausgabe/],
     ]) {
       env.doc.documentElement.setAttribute('data-ag-cs-lang', langAttr);
       for (const rec of observerRecords) rec.cb([]);
@@ -1619,5 +1619,191 @@ test('WO-MAIN-001B: pulse-vial-bridge writes data-pv-warn="1" at >=80% and clear
   } finally {
     bridge?.destroy();
     if (prevDoc !== undefined) globalThis.document = prevDoc;
+  }
+});
+
+test('overview-context-panel: TrajectoryJson + trajectoryMetrics + safeContext preserve sanitized tokenBreakdown without chat-message bloat', async () => {
+  const { TrajectoryJson } = await import('../vendor/pulse-dashboard/sidecars/panel/trajectory-json.mjs');
+  const { trajectoryMetrics } = await import('../vendor/pulse-dashboard/sidecars/panel/metrics.mjs');
+  const { safeContext } = await import('../vendor/pulse-dashboard/sidecars/panel/context.mjs');
+
+  const chatChildren = Array.from({ length: 120 }, (_, i) => ({ name: `step_${i}`, numTokens: 500 + i }));
+  const toolChildren = Array.from({ length: 40 }, (_, i) => ({ name: `tool_${i}`, numTokens: 100 + i * 10 }));
+  const rpcPayload = {
+    trajectory: {
+      cascadeId: '11111111-2222-4333-8444-555555555555',
+      steps: [{ type: 'CORTEX_STEP_TYPE_USER_INPUT' }],
+      generatorMetadata: [
+        {
+          stepIndices: [0],
+          chatModel: {
+            model: 'claude-sonnet-4-6',
+            usage: { inputTokens: 120000, outputTokens: 1500 },
+            chatStartMetadata: {
+              createdAt: '2026-11-27T06:00:00Z',
+              contextWindowMetadata: {
+                estimatedTokensUsed: 120000,
+                maxContextTokens: 1000000,
+                tokenBreakdown: {
+                  totalTokens: 120000,
+                  groups: [
+                    { name: 'Chat Messages', type: 'TOKEN_TYPE_CHAT_MESSAGES', numTokens: 90000, children: chatChildren },
+                    { name: 'Tools', type: 'TOKEN_TYPE_TOOLS', numTokens: 20000, children: toolChildren },
+                    { name: 'Skills', type: 'TOKEN_TYPE_SKILLS', numTokens: 10000, children: [{ name: 'skills', numTokens: 10000 }] },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      ],
+    },
+    numTotalSteps: 1,
+    numTotalGeneratorMetadata: 1,
+    status: 'CASCADE_RUN_STATUS_IDLE',
+  };
+
+  const parser = new TrajectoryJson();
+  parser.write(JSON.stringify(rpcPayload));
+  const projected = parser.end();
+  const projGroups = projected.trajectory.generatorMetadata[0].chatModel.chatStartMetadata.contextWindowMetadata.tokenBreakdown.groups;
+  const chatGrp = projGroups.find((g) => g.type === 'TOKEN_TYPE_CHAT_MESSAGES');
+  const toolGrp = projGroups.find((g) => g.type === 'TOKEN_TYPE_TOOLS');
+  assert.equal(chatGrp.childCount, 120, 'Chat Messages must preserve childCount');
+  assert.equal(chatGrp.children, undefined, 'Chat Messages raw children must be stripped by TrajectoryJson');
+  assert.equal(toolGrp.childCount, 40, 'Tools must preserve total childCount');
+  assert.equal(toolGrp.children.length, 32, 'Non-chat children must be capped at top 32');
+  assert.ok(toolGrp.children[0].numTokens >= toolGrp.children[31].numTokens, 'Capped children must be sorted descending by numTokens');
+
+  const metrics = trajectoryMetrics(projected);
+  assert.ok(metrics.context?.breakdown, 'trajectoryMetrics must expose context.breakdown');
+  assert.equal(metrics.context.breakdown.groups.length, 3);
+  assert.equal(metrics.context.breakdown.groups[0].children, undefined);
+
+  const safe = safeContext(metrics.context);
+  assert.equal(safe?.breakdown?.groups?.length, 3, 'safeContext must preserve breakdown');
+  assert.equal(safe?.breakdown?.groups?.[1]?.children?.length, 32);
+
+  const compactedSafe = safeContext({ ...metrics.context, compacted: true });
+  assert.equal(compactedSafe?.breakdown, undefined, 'safeContext must drop stale breakdown when compacted');
+});
+
+test('overview-context-panel: mounts Claude Code Context inspector inside [data-testid="overview-panel"] and routes openFromChip()', async () => {
+  const overviewCtxMod = require(path.join(ROOT_DIR, 'vendor', 'pulse-dashboard', 'overview-context-panel.js'));
+  const env = createPulseMockEnv();
+  const ovPanel = env.doc.createElement('div');
+  ovPanel.setAttribute('data-testid', 'overview-panel');
+  const ovHeader = env.doc.createElement('div');
+  ovHeader.textContent = 'Overview';
+  const ovBody = env.doc.createElement('div');
+  ovBody.className = 'flex flex-col divide-y';
+  ovPanel.appendChild(ovHeader);
+  ovPanel.appendChild(ovBody);
+  env.doc.body.appendChild(ovPanel);
+
+  let scrolled = false;
+  const snap = {
+    connection: 'live',
+    groups: [
+      {
+        id: 'claude',
+        name: 'Claude / GPT',
+        windows: {
+          '5h': { available: true, remaining: 0.72, resetAt: new Date(Date.now() + 3600000).toISOString() },
+          weekly: { available: true, remaining: 0.88, resetAt: new Date(Date.now() + 86400000).toISOString() },
+        },
+      },
+      {
+        id: 'gemini',
+        name: 'Gemini Models',
+        windows: {
+          '5h': { available: true, remaining: 0.94, resetAt: new Date(Date.now() + 7200000).toISOString() },
+          weekly: { available: true, remaining: 0.98, resetAt: new Date(Date.now() + 172800000).toISOString() },
+        },
+      },
+    ],
+    speed: {
+      tps: 48.2,
+      latestTps: 56.4,
+      ttftSeconds: 0.65,
+      rounds: 7,
+      counts: { output: 4200 },
+      cache: { hitRate: 0.924, cachedTokens: 135000, uncachedTokens: 11000, cacheWriteTokens: 2500 },
+      model: 'Claude Sonnet 4.6',
+      context: {
+        usedTokens: 400000,
+        maxTokens: 1000000,
+        usedFraction: 0.4,
+        model: 'Claude Sonnet 4.6',
+        breakdown: {
+          totalTokens: 400000,
+          groups: [
+            { name: 'Chat Messages', type: 'TOKEN_TYPE_CHAT_MESSAGES', numTokens: 340000, childCount: 180 },
+            { name: 'Mcp Tools', type: 'TOKEN_TYPE_MCP_TOOLS', numTokens: 20000, childCount: 2, children: [{ name: 'figma', numTokens: 12000 }, { name: 'magpie', numTokens: 8000 }] },
+            { name: 'Tools', type: 'TOKEN_TYPE_TOOLS', numTokens: 25000, childCount: 2, children: [{ name: 'run_command', numTokens: 15000 }, { name: 'read_file', numTokens: 10000 }] },
+            { name: 'System Prompt', type: 'TOKEN_TYPE_SYSTEM_PROMPT', numTokens: 15000, childCount: 1, children: [{ name: 'identity', numTokens: 15000 }] },
+          ],
+        },
+      },
+    },
+  };
+
+  env.win.agPulseHost = { getMetrics: async () => snap };
+
+  const inst = overviewCtxMod.mountOverviewContextPanel({ win: env.win, doc: env.doc });
+  try {
+    await new Promise((r) => setTimeout(r, 20));
+    const host = env.doc.getElementById('ag-prism-overview-context');
+    assert.ok(host, 'Must mount #ag-prism-overview-context inside overview panel');
+    assert.equal(host.parentElement, ovBody, 'Must append into overview-panel .divide-y container');
+    host.scrollIntoView = () => { scrolled = true; };
+
+    const st = inst.getDebugState();
+    assert.equal(st.mounted, true);
+    assert.equal(st.hasBreakdown, true);
+    assert.equal(st.usedTokens, 400000);
+    assert.equal(st.maxTokens, 1000000);
+    assert.equal(st.quotaPoolsCount, 2);
+    assert.equal(st.cacheHitRate, 0.924);
+    assert.equal(st.tps, 48.2);
+
+    const sr = host.shadowRoot;
+    assert.equal(sr.querySelector('.pct')?.textContent, '40% used');
+    assert.equal(sr.querySelector('.cap')?.textContent, '400K / 1M');
+    const segs = sr.querySelectorAll('.seg');
+    assert.equal(segs.length, 4, 'Must render 4 colored bar segments for 4 active groups');
+    const rows = sr.querySelectorAll('.row');
+    assert.equal(rows.length, 5, 'Must render 4 category rows + Free space row');
+    assert.equal(rows[0].querySelector('.lbl-text')?.textContent, 'Messages');
+    assert.equal(rows[0].getAttribute('data-dotted'), '0', 'Messages without child list should not have dotted underline');
+    assert.equal(rows[1].querySelector('.lbl-text')?.textContent, 'MCP tools');
+    assert.equal(rows[1].getAttribute('data-dotted'), '1', 'Multi-item group must show dotted underline');
+    assert.equal(rows[3].getAttribute('data-dotted'), '0', 'Single-wrapper group must skip redundant dotted underline');
+    assert.equal(rows[4].querySelector('.lbl-text')?.textContent, 'Free space');
+    assert.equal(rows[4].querySelector('.tok')?.textContent, '600K');
+
+    // Unified Quota section (always visible with pool tabs & 5h/Weekly bars)
+    const qTabs = sr.querySelectorAll('.q-tab');
+    assert.equal(qTabs.length, 2, 'Must render 2 quota pool tabs');
+    const qRows = sr.querySelectorAll('.q-row');
+    assert.equal(qRows.length, 2, 'Must render 5h and Weekly quota bars');
+    assert.ok(qRows[0].querySelector('.q-val')?.textContent.startsWith('72%'), 'Active Claude model selects Claude quota pool');
+    qTabs[1].dispatchEvent({ type: 'click' });
+    const qRowsAfter = sr.querySelectorAll('.q-row');
+    assert.ok(qRowsAfter[0].querySelector('.q-val')?.textContent.startsWith('94%'), 'Clicking Gemini pool tab switches quota bars');
+
+    // Unified Cache & Speed disclosure
+    const perfWrap = sr.querySelector('.perf-wrap');
+    assert.equal(perfWrap?.hidden, false, 'Must render Cache & Speed summary section');
+    assert.equal(perfWrap?.querySelector('.disc-cnt')?.textContent, '92% hit · 48.2 t/s');
+
+    // Multi-item breakdown disclosures (2 breakdown + 1 perf disclosure)
+    const discs = sr.querySelectorAll('.disc');
+    assert.equal(discs.length, 3, 'Must render 2 multi-item breakdown disclosures + 1 Cache & Speed disclosure');
+
+    assert.equal(inst.openFromChip(), true);
+    assert.equal(scrolled, true, 'openFromChip() must scroll the right-side Context section into view');
+  } finally {
+    inst?.destroy();
   }
 });
