@@ -2098,3 +2098,179 @@ test('Turkish (tr / tr-TR) 9th locale in pulse-vial-bridge: full 19-row coverage
     if (prevDoc !== undefined) globalThis.document = prevDoc;
   }
 });
+
+test('TrajectoryJson + trajectoryMetrics + safeContext preserve real tokenBreakdown, strip chat children, and clear on compaction', async () => {
+  const { TrajectoryJson } = await import('../vendor/pulse-dashboard/sidecars/panel/trajectory-json.mjs');
+  const { trajectoryMetrics } = await import('../vendor/pulse-dashboard/sidecars/panel/metrics.mjs');
+  const { safeContext } = await import('../vendor/pulse-dashboard/sidecars/panel/context.mjs');
+
+  const payload = {
+    trajectory: {
+      cascadeId: '11111111-2222-4333-8444-555555555555',
+      steps: [],
+      generatorMetadata: [
+        {
+          stepIndices: [0],
+          chatModel: {
+            model: 'model_placeholder_m318',
+            usage: { inputTokens: 120000, outputTokens: 800, cacheReadTokens: 90000 },
+            chatStartMetadata: {
+              createdAt: '2026-11-27T08:00:00Z',
+              contextWindowMetadata: {
+                estimatedTokensUsed: 120000,
+                maxContextTokens: 512000,
+                tokenBreakdown: {
+                  totalTokens: 120000,
+                  groups: [
+                    {
+                      name: 'Chat Messages',
+                      type: 'TOKEN_TYPE_CHAT_MESSAGES',
+                      numTokens: 95000,
+                      children: [{ name: 'secret user prompt', numTokens: 95000 }],
+                    },
+                    {
+                      name: 'Tools',
+                      type: 'TOKEN_TYPE_TOOLS',
+                      numTokens: 15000,
+                      children: [
+                        { name: 'read_file', numTokens: 9000 },
+                        { name: 'run_command', numTokens: 6000 },
+                      ],
+                    },
+                    { name: 'System Prompt', type: 'TOKEN_TYPE_SYSTEM_PROMPT', numTokens: 10000 },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      ],
+    },
+  };
+
+  const parser = new TrajectoryJson();
+  parser.write(JSON.stringify(payload));
+  const projected = parser.end();
+  const parsedGroups = projected.trajectory.generatorMetadata[0].chatModel.chatStartMetadata.contextWindowMetadata.tokenBreakdown.groups;
+  assert.equal(parsedGroups.length, 3);
+  assert.equal(parsedGroups[0].children, undefined, 'chat message children must be stripped');
+  assert.equal(parsedGroups[0].childCount, 1);
+  assert.equal(parsedGroups[1].children.length, 2);
+
+  const metrics = trajectoryMetrics(projected);
+  assert.ok(metrics.context?.breakdown);
+  assert.equal(metrics.context.breakdown.totalTokens, 120000);
+  assert.equal(metrics.context.breakdown.groups.length, 3);
+  assert.equal(metrics.context.breakdown.groups[0].children, undefined);
+
+  const sanitized = safeContext(metrics.context);
+  assert.ok(sanitized?.breakdown);
+  assert.equal(sanitized.breakdown.groups.length, 3);
+
+  const compacted = safeContext({ ...metrics.context, compacted: true });
+  assert.equal(compacted.breakdown, undefined, 'stale tokenBreakdown must be cleared after compaction');
+});
+
+test('overview-context-panel mounts unified right-side Context/Quota/Cache&Speed with data-ag-owned and Overview centering attr', () => {
+  const env = createPulseMockEnv();
+  const prevDoc = globalThis.document;
+  globalThis.document = env.doc;
+
+  const ovHost = env.doc.createElement('div');
+  ovHost.setAttribute('data-testid', 'overview-panel-host');
+  ovHost.getBoundingClientRect = () => ({ left: 0, right: 1440, width: 1440, top: 0, bottom: 900, height: 900 });
+  const gutter = env.doc.createElement('div');
+  gutter.setAttribute('data-testid', 'overview-panel-host-gutter');
+  gutter.getBoundingClientRect = () => ({ left: 1108, right: 1440, width: 332, top: 0, bottom: 900, height: 900 });
+  const ovPanel = env.doc.createElement('div');
+  ovPanel.setAttribute('data-testid', 'overview-panel');
+  const ovList = env.doc.createElement('div');
+  ovList.className = 'divide-y';
+  ovPanel.appendChild(ovList);
+  gutter.appendChild(ovPanel);
+  ovHost.appendChild(gutter);
+  env.doc.body.appendChild(ovHost);
+
+  const ovMod = require(path.join(ROOT_DIR, 'vendor', 'pulse-dashboard', 'overview-context-panel.js'));
+  const api = ovMod.mountOverviewContextPanel({ win: env.win, doc: env.doc });
+  try {
+    assert.ok(api, 'overview context panel should mount');
+    api.ingest({
+      groups: [
+        {
+          id: 'gemini',
+          name: 'Gemini',
+          windows: {
+            '5h': { remaining: 0.92, available: true, resetAt: new Date(Date.now() + 3600000).toISOString() },
+            weekly: { remaining: 0.85, available: true, resetAt: new Date(Date.now() + 86400000).toISOString() },
+          },
+        },
+        {
+          id: 'claude',
+          name: 'Claude',
+          windows: {
+            '5h': { remaining: 0.65, available: true },
+            weekly: { remaining: 0.72, available: true },
+          },
+        },
+      ],
+      speed: {
+        tps: 74.3,
+        latestTps: 81.2,
+        ttftSeconds: 0.85,
+        rounds: 4,
+        cache: { hitRate: 0.96, cachedTokens: 250000, uncachedTokens: 10000, cacheWriteTokens: 4000 },
+        context: {
+          usedTokens: 256000,
+          maxTokens: 512000,
+          usedFraction: 0.5,
+          model: 'Gemini 4 Neon',
+          breakdown: {
+            totalTokens: 256000,
+            groups: [
+              { name: 'Chat Messages', type: 'TOKEN_TYPE_CHAT_MESSAGES', numTokens: 200000, childCount: 12 },
+              {
+                name: 'Tools',
+                type: 'TOKEN_TYPE_TOOLS',
+                numTokens: 56000,
+                childCount: 2,
+                children: [
+                  { name: 'read_file', numTokens: 32000 },
+                  { name: 'run_command', numTokens: 24000 },
+                ],
+              },
+            ],
+          },
+        },
+      },
+    });
+
+    const section = ovList.querySelector('#ag-prism-overview-context');
+    assert.ok(section, 'overview context host section must be mounted inside overview-panel');
+    assert.equal(section.getAttribute('data-ag-owned'), '1');
+    assert.equal(section.getAttribute('data-ag-no-i18n'), '');
+    assert.equal(ovHost.getAttribute('data-ag-ov-open'), '1');
+    assert.equal(ovHost.style.getPropertyValue('--ag-ov-w'), '332px');
+
+    const sr = section.shadowRoot;
+    assert.ok(sr);
+    assert.equal(sr.querySelector('.pct')?.textContent, '50% used');
+    assert.equal(sr.querySelector('.cap')?.textContent, '256K / 512K');
+    const rowLabels = [...sr.querySelectorAll('.lbl-text')].map((n) => n.textContent);
+    assert.deepEqual(rowLabels, ['Messages', 'System tools', 'Free space']);
+    assert.equal(sr.querySelectorAll('.q-tab').length, 2);
+    assert.equal(sr.querySelectorAll('.q-row').length, 2);
+    assert.match(sr.querySelector('.perf-wrap')?.querySelector('.disc-cnt')?.textContent || '', /96% hit.*74\.3 t\/s/);
+
+    const dbg = api.getDebugState();
+    assert.equal(dbg.mounted, true);
+    assert.equal(dbg.hasBreakdown, true);
+    assert.equal(dbg.quotaPoolsCount, 2);
+  } finally {
+    api?.destroy();
+    assert.equal(ovList.querySelector('#ag-prism-overview-context'), null);
+    assert.equal(ovHost.hasAttribute('data-ag-ov-open'), false);
+    assert.equal(ovHost.style.getPropertyValue('--ag-ov-w'), '');
+    if (prevDoc !== undefined) globalThis.document = prevDoc;
+  }
+});

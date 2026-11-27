@@ -6,7 +6,13 @@ import {normalizeConversationId} from './delegation.mjs';
 const scalar='scalar',nonempty='nonempty',presence='presence',calls='calls',guid='conversationId',tokenEstimate='tokenEstimate';
 const usage=Object.fromEntries(['inputTokens','outputTokens','responseOutputTokens','thinkingOutputTokens','cacheReadTokens','cacheWriteTokens','apiProvider','responseId','messageId','model'].map(k=>[k,scalar]));
 const duration={seconds:scalar,nanos:scalar};
-const contextWindowMetadata={estimatedTokensUsed:scalar,maxContextTokens:scalar};
+const tokenChild={name:scalar,numTokens:scalar};
+const tokenChildren={'*':tokenChild};
+const tokenGroup={name:scalar,type:scalar,source:scalar,numTokens:scalar,children:tokenChildren};
+const tokenGroups={'*':tokenGroup};
+const tokenBreakdown={totalTokens:scalar,groups:tokenGroups};
+const checkpointContextWindowMetadata={estimatedTokensUsed:scalar,maxContextTokens:scalar};
+const contextWindowMetadata={estimatedTokensUsed:scalar,maxContextTokens:scalar,tokenBreakdown};
 const contextWindowUsage={generatorMetadataIndex:scalar,lastStepIndex:scalar,estimatedTokensUsed:scalar,maxContextTokens:scalar,estimatedAfterCompaction:scalar};
 const compactedAtStepIndices={'*':scalar};
 const compactionInfo={compactedAtStepIndices};
@@ -18,7 +24,7 @@ const invokeSubagent={conversationId:guid,results:subagentResults};
 const checkpoint={checkpointIndex:scalar,intentOnly:scalar,includedStepIndexStart:scalar,includedStepIndexEnd:scalar,
  renderLatestCheckpoint:scalar,modelSummarizationFailed:scalar,usedFallbackSummary:scalar,summaryTokens:scalar,
  sessionSummary:tokenEstimate,userIntent:tokenEstimate,codeChangeSummary:tokenEstimate,memorySummary:tokenEstimate,
- contextWindowMetadata};
+ contextWindowMetadata:checkpointContextWindowMetadata};
 const steps={'*':{type:scalar,status:scalar,metadata:{createdAt:duration,startedAt:duration,completedAt:duration,toolCall:presence},
  plannerResponse:{response:nonempty,toolCalls:calls},invokeSubagent,checkpoint}};
 const workspaceEntry={workspaceFolderAbsoluteUri:scalar,gitRootAbsoluteUri:scalar,uri:scalar,path:scalar};
@@ -27,8 +33,8 @@ const trajectoryMetadata={parentConversationId:guid,rootConversationId:guid,nest
 const summary={summary:scalar,stepCount:scalar,lastModifiedTime:duration,createdTime:duration,status:scalar,lastUserInputStepIndex:scalar,
  hasActiveChildren:scalar,hasRunningSubagents:scalar,notFullyIdle:scalar,trajectoryMetadata,workspaces,workspaceUri:scalar,workspacePath:scalar};
 const summaryEntry=Symbol('summaryEntry'),summaries={[summaryEntry]:summary};
-const objectOnly=new Set([subagentResult,invokeSubagent,checkpoint,contextWindowMetadata,contextWindowUsage,compactionInfo,workspaceEntry,trajectoryMetadata,summary,summaries]);
-const arrayOnly=new Set([subagentResults,compactedAtStepIndices,workspaces]);
+const objectOnly=new Set([subagentResult,invokeSubagent,checkpoint,checkpointContextWindowMetadata,contextWindowMetadata,tokenBreakdown,tokenGroup,tokenChild,contextWindowUsage,compactionInfo,workspaceEntry,trajectoryMetadata,summary,summaries]);
+const arrayOnly=new Set([subagentResults,compactedAtStepIndices,workspaces,tokenGroups,tokenChildren]);
 const structured=node=>objectOnly.has(node)||arrayOnly.has(node);
 const stringAllowed=node=>node===scalar||typeof node==='object'&&!structured(node);
 const schema={trajectory:{cascadeId:scalar,trajectoryId:scalar,steps,generatorMetadata:generators,contextWindowUsage,compactedAtStepIndices,compactionInfo},steps,
@@ -75,7 +81,18 @@ export class TrajectoryJson {
   }
   if(c==='}'||c===']'){
    if(!f||f.array!==(c===']')||!['commaOrEnd',f.array?'valueOrEnd':'keyOrEnd'].includes(f.expect))this.fail();
-   this.stack.pop();this.finishValue(f.node===presence?true:f.node===calls?(f.count?[{}]:[]):f.out||DROP);return;
+   this.stack.pop();
+   if(f.node===tokenGroup&&f.out&&Array.isArray(f.out.children)){
+    f.out.childCount=f.out.children.length;
+    const isChat=/CHAT_MESSAGES/i.test(String(f.out.type||''))||/^chat\s*messages$/i.test(String(f.out.name||''));
+    if(isChat)delete f.out.children;
+    else if(f.out.children.length>32){
+     f.out.children.sort((a,b)=>(Number(b?.numTokens)||0)-(Number(a?.numTokens)||0));
+     f.out.children.length=32;
+    }
+    this.retained=Math.min(this.retained,f.baseRetained+512+(Array.isArray(f.out.children)?f.out.children.length*96:0));
+   }
+   this.finishValue(f.node===presence?true:f.node===calls?(f.count?[{}]:[]):f.out||DROP);return;
   }
   if(c===':'){if(!f||f.array||f.expect!=='colon')this.fail();f.expect='value';return;}
   if(c===','){if(!f||f.expect!=='commaOrEnd')this.fail();f.expect=f.array?'value':'key';return;}

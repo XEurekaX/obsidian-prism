@@ -45,6 +45,7 @@ function createRuntimeChannelBuilders({ rootDir, readConfig, bundleCache }) {
       'vial-core.js',
       'pulse-vial-bridge.js',
       'vendor/pulse-dashboard/inline-fallback.js',
+      'vendor/pulse-dashboard/overview-context-panel.js',
     ];
     const absPaths = rels.map((rel) => path.join(rootDir, ...rel.split('/')));
     if (absPaths.some((p) => !fs.existsSync(p))) {
@@ -66,7 +67,8 @@ function createRuntimeChannelBuilders({ rootDir, readConfig, bundleCache }) {
         const vialMin = minifySingleSource(fs.readFileSync(absPaths[0], 'utf8'), { allowMemberProps: false });
         const bridgeMin = minifySingleSource(minifyEmbeddedCssTemplate(fs.readFileSync(absPaths[1], 'utf8')), { allowMemberProps: false });
         const fallbackMin = minifySingleSource(minifyEmbeddedCssTemplate(fs.readFileSync(absPaths[2], 'utf8')), { allowMemberProps: false });
-        const minRuntime = [vialMin, bridgeMin, fallbackMin].join(';\n');
+        const overviewMin = minifySingleSource(minifyEmbeddedCssTemplate(fs.readFileSync(absPaths[3], 'utf8')), { allowMemberProps: false });
+        const minRuntime = [vialMin, bridgeMin, fallbackMin, overviewMin].join(';\n');
         const codeHash = computeHash(minRuntime);
         return { minRuntime, codeHash };
       },
@@ -100,6 +102,9 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
 
     const cleanupTelemetry = () => {
       try { (window.__agPrism || window.__agClaudeStyle)?.detachTelemetry?.(); } catch {}
+      try { (window.__agPrismOverviewContext || globalThis.__agPrismOverviewContext)?.destroy?.(); } catch {}
+      try { document.getElementById?.('ag-prism-overview-context')?.remove?.(); } catch {}
+      try { document.querySelectorAll?.('[data-ag-ov-open]')?.forEach?.((n) => { n.removeAttribute('data-ag-ov-open'); n.style?.removeProperty?.('--ag-ov-w'); }); } catch {}
       try { (window.__agCsPulseBridgeInst || globalThis.__agCsPulseBridgeInst)?.destroy?.(); } catch {}
       try { (window.__agPrismTelemetry || globalThis.__agPrismTelemetry)?.destroy?.(); } catch {}
       try { document.querySelectorAll?.('[data-ag-prism-fallback="1"]')?.forEach?.((n) => n.remove()); } catch {}
@@ -112,7 +117,7 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
           }
         });
       } catch {}
-      for (const k of ['__agPrismTelemetry','__agVialCore','__agCsPulseVialBridge','__agCsPulseBridgeInst']) {
+      for (const k of ['__agPrismTelemetry','__agVialCore','__agCsPulseVialBridge','__agCsPulseBridgeInst','__agPrismOverviewContext','__agPrismOverviewContextMod']) {
         try { delete window[k]; } catch {}
         try { delete globalThis[k]; } catch {}
       }
@@ -139,8 +144,14 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
       const existing = window.__agPrismTelemetry || globalThis.__agPrismTelemetry;
       const hasVial = Boolean(window.__agVialCore || globalThis.__agVialCore);
       const hasBridge = Boolean(window.__agCsPulseVialBridge || globalThis.__agCsPulseVialBridge);
-      if (existing && existing.__prismCodeHash === targetHash && hasVial && hasBridge) {
+      const hasOvMod = Boolean(window.__agPrismOverviewContextMod || globalThis.__agPrismOverviewContextMod);
+      if (existing && existing.__prismCodeHash === targetHash && hasVial && hasBridge && hasOvMod) {
         try { existing.sync?.(effectiveCfg); } catch {}
+        try {
+          const ov = window.__agPrismOverviewContext || globalThis.__agPrismOverviewContext;
+          if (ov && typeof ov.sync === 'function') ov.sync();
+          else (window.__agPrismOverviewContextMod || globalThis.__agPrismOverviewContextMod)?.mountOverviewContextPanel?.({ win: window, doc: document });
+        } catch {}
         try { (window.__agPrism || window.__agClaudeStyle)?.syncTelemetry?.(); } catch {}
         return { ok: true, reused: true, codeHash: targetHash };
       }
@@ -158,6 +169,11 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
       if (vc) { try { window.__agVialCore = vc; globalThis.__agVialCore = vc; } catch {} }
       const pv = globalThis.__agCsPulseVialBridge || window.__agCsPulseVialBridge;
       if (pv) { try { window.__agCsPulseVialBridge = pv; globalThis.__agCsPulseVialBridge = pv; } catch {} }
+      const ovMod = globalThis.__agPrismOverviewContextMod || window.__agPrismOverviewContextMod;
+      if (ovMod) {
+        try { window.__agPrismOverviewContextMod = ovMod; globalThis.__agPrismOverviewContextMod = ovMod; } catch {}
+        try { ovMod.mountOverviewContextPanel?.({ win: window, doc: document }); } catch {}
+      }
       try { mounted?.sync?.(effectiveCfg); } catch {}
       try { (window.__agPrism || window.__agClaudeStyle)?.syncTelemetry?.(); } catch {}
       try { (window.__agPrism || window.__agClaudeStyle)?.syncAbsorbed?.(); } catch {}

@@ -104,6 +104,23 @@ export class TrajectoryReader {
    const append=(target,items,sizes)=>{
     for(const item of items){const itemBytes=Buffer.byteLength(JSON.stringify(item))+1;bytes+=itemBytes;if(bytes>this.budgetBytes)throw budgetError('projected-json',bytes,this.budgetBytes);target.push(item);sizes.push(itemBytes);}
    };
+   const compactGeneratorBreakdowns=()=>{
+    let lastIdx=-1;
+    for(let i=generators.length-1;i>=0;i--){
+     if(generators[i]?.chatModel?.chatStartMetadata?.contextWindowMetadata?.tokenBreakdown){lastIdx=i;break;}
+    }
+    if(lastIdx<=0)return;
+    for(let i=0;i<lastIdx;i++){
+     const cwm=generators[i]?.chatModel?.chatStartMetadata?.contextWindowMetadata;
+     if(cwm&&Object.hasOwn(cwm,'tokenBreakdown')){
+      delete cwm.tokenBreakdown;
+      const newSize=Buffer.byteLength(JSON.stringify(generators[i]))+1;
+      const oldSize=nextGenSizes[i]||newSize;
+      bytes-=Math.max(0,oldSize-newSize);
+      nextGenSizes[i]=newSize;
+     }
+    }
+   };
    const check=()=>{assertCurrent();if(this.client.now()>deadline)throw new Error('会话统计分页读取超时');};
    const stepPages=new Set(),metadataPages=new Set();let pageCount=0;
    while(count===null||steps.length<count){
@@ -126,7 +143,7 @@ export class TrajectoryReader {
     const offset=generators.length;if(metadataPages.has(offset))throw new Error('会话统计分页没有推进');metadataPages.add(offset);
     const page=await this.client.call('GetCascadeTrajectoryGeneratorMetadata',{cascadeId:id,generatorMetadataOffset:offset,includeMessages:false});check();
     const items=page.generatorMetadata||page.generatorMetadatas||[];if(!Array.isArray(items))throw new Error('会话统计分页格式无效');
-    if(!items.length)break;append(generators,items,nextGenSizes);
+    if(!items.length)break;append(generators,items,nextGenSizes);compactGeneratorBreakdowns();
     const ids=items.map(item=>item?.id??item?.generatorId??item?.responseId??item?.chatModel?.responseId).filter(Boolean);
     if(ids.length===items.length){const fingerprint='page:'+JSON.stringify(ids);if(metadataPages.has(fingerprint))throw new Error('会话统计分页重复返回');metadataPages.add(fingerprint);}
    }

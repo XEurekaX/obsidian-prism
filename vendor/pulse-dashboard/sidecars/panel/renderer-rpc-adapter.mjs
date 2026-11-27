@@ -1,8 +1,5 @@
-// Obsidian Prism — Read-only Host Renderer LS Wrapper RPC Adapter (Antigravity v2.34.0+)
-// Used ONLY as a fallback when language_server no longer exposes --csrf_token on the command line.
-// Strictly read-only allowlist; projects numeric/structural telemetry in-renderer and strips all prompts,
-// message text, snippets, tool payloads, and token breakdown trees before crossing CDP.
-
+// Read-only Host Renderer LS Wrapper RPC Adapter (Antigravity v2.34.0+, strips prompts/text/payloads).
+import { projectTokenBreakdown as projectTbNode, findLastBreakdownIndex, RENDERER_TB_HELPERS_SRC } from './token-breakdown.mjs';
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ALLOWED_METHODS = new Set([
   'Probe',
@@ -401,8 +398,9 @@ export function normalizeRendererTrajectory(raw, cascadeId, modelLabelMap = null
     return stepOut;
   });
 
-  const generatorMetadata = [];
-  for (const g of rawGms) {
+  const generatorMetadata = [], lastCwIdx = findLastBreakdownIndex(rawGms);
+  for (let gmIdx = 0; gmIdx < rawGms.length; gmIdx += 1) {
+    const g = rawGms[gmIdx];
     if (!g || typeof g !== 'object') continue;
     const cm = g.chatModel || (g.metadata?.case === 'chatModel' ? g.metadata.value : null);
     if (!cm || typeof cm !== 'object') continue;
@@ -461,6 +459,7 @@ export function normalizeRendererTrajectory(raw, cascadeId, modelLabelMap = null
                 contextWindowMetadata: {
                   estimatedTokensUsed: cw.estimatedTokensUsed ?? cw.tokenBreakdown?.totalTokens,
                   maxContextTokens: cw.maxContextTokens,
+                  ...(gmIdx === lastCwIdx && cw.tokenBreakdown ? { tokenBreakdown: projectTbNode(cw.tokenBreakdown) } : {}),
                 },
               }
             : {}),
@@ -931,7 +930,7 @@ export function buildRendererRpcExpression(method, body = {}) {
       try {
         if (typeof location !== 'undefined' && location && typeof location.href === 'string') addFrom(location.href);
         if (typeof document !== 'undefined' && document && typeof document.querySelectorAll === 'function') {
-          // 严格限定仅采集侧栏主对话行，排除子代理子树（避免主对话内子代理卡片 UUID 混入 protectedMainIds 导致永久漏归档）
+          // Sidebar main rows only; exclude subagents
           const subTreeSel = '[data-testid="subagent-node"], [data-testid="subagent-tab-conversation"], [data-ag-sub-running]';
           const rows = document.querySelectorAll('[data-testid="conversation-row-sidebar"], nav [data-cascade-id], aside [data-cascade-id]');
           for (let i = 0; i < rows.length && i < 400 && seen.size < 512; i += 1) {
@@ -987,7 +986,7 @@ export function buildRendererRpcExpression(method, body = {}) {
           for (let j = 0; j < ms.length && found.size < 512; j += 1) addSub(ms[j], parentId);
         }
       };
-      // 1) 当前对话页内已渲染的子代理卡片/标签节点（零 RPC，绝不唤醒沉睡 .db）
+      // 1) Rendered subagent nodes
       try {
         if (typeof document !== 'undefined' && document && typeof document.querySelectorAll === 'function') {
           const subRoots = document.querySelectorAll('[data-testid="subagent-node"], [data-testid="subagent-tab-conversation"], [data-ag-sub-running]');
@@ -1017,7 +1016,7 @@ export function buildRendererRpcExpression(method, body = {}) {
                 if (!p || typeof p !== 'object') continue;
                 const pId = p.parentConversationId || p.parentCascadeId || p.parentId || parentHint;
                 markExcludedParent(pId);
-                // 仅在卡片自身 Fiber(d===0)接受通用 cascadeId/conversationId，祖先层严禁把父主对话容器 ID 误当子代理
+                // Generic cascadeId only at d===0
                 const childKeys = d === 0
                   ? ['subagentId', 'childConversationId', 'cascadeId', 'conversationId', 'trajectoryId']
                   : ['subagentId', 'childConversationId'];
@@ -1029,7 +1028,7 @@ export function buildRendererRpcExpression(method, body = {}) {
           }
         }
       } catch {}
-      // 2) 当前活跃会话 AgentManager 纯内存状态中的委托子代理（零 GetCascadeTrajectory RPC）
+      // 2) AgentManager delegated subagents
       try {
         const mgr = findAgentMgr();
         if (mgr && typeof mgr.getAgentStates === 'function') {
@@ -1384,7 +1383,7 @@ export function buildRendererRpcExpression(method, body = {}) {
           }
           return item;
         });
-        const gms = [];
+        ${RENDERER_TB_HELPERS_SRC} const gms = [];
         for (let i = 0; i < rawGms.length; i += 1) {
           const g = rawGms[i];
           const cm = g && ((g.metadata && g.metadata.case === 'chatModel' && g.metadata.value) || g.chatModel);
@@ -1438,6 +1437,7 @@ export function buildRendererRpcExpression(method, body = {}) {
                       ? {
                           estimatedTokensUsed: numVal(cw.estimatedTokensUsed ?? (cw.tokenBreakdown && cw.tokenBreakdown.totalTokens)),
                           maxContextTokens: numVal(cw.maxContextTokens),
+                          ...(i === lastTbIdx && cw.tokenBreakdown ? { tokenBreakdown: projectTb(cw.tokenBreakdown) } : {}),
                         }
                       : undefined,
                   }

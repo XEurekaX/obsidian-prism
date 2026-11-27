@@ -257,7 +257,7 @@ const prev=(it.cid&&snapByCid.get(it.cid))||(!it.cid?lastSnap:null);
 const ks=!pl.speed&&prev?.speed,kc=!pl.conversations?.length&&prev?.conversations?.length;
 synced=ks||kc?{...pl,...(ks?{speed:prev.speed}:{}),...(kc?{conversations:prev.conversations}:{})}:pl;
 if(it.cid)putCidSnap(it.cid,synced);
-if(!lastSnap||!it.cid||resolveActiveInst()?.cid===it.cid)lastSnap=synced;
+if(!lastSnap||!it.cid||resolveActiveInst()?.cid===it.cid)lastSnap=synced;try{gW()?.__agPrismOverviewContext?.ingest?.(synced);}catch{}
 }
 if(it.syncUi&&synced&&synced.connection!=='local-estimate'&&synced.speed?.context&&insts.size>0){
 const doc=gD(),multi=insts.size>1,nAt=String(synced.speed.context.sampledAt||'');

@@ -311,6 +311,7 @@ function resolveContextMetrics(response, trajectory, steps, lastChatInfo, lastCh
           compacted: isCompacted,
           estimatedAfterCompaction: isCompacted,
           source: 'Antigravity context window usage',
+          tokenBreakdown: isCompacted ? null : (lastChatCw?.tokenBreakdown || lastChatWithCw?.chat?.chatStartMetadata?.contextWindowMetadata?.tokenBreakdown || null),
         }
       );
     }
@@ -353,6 +354,7 @@ function resolveContextMetrics(response, trajectory, steps, lastChatInfo, lastCh
   return contextMetrics(lastChatCw, {
     model,
     sampledAt: lastChatInfo?.createdAt || null,
+    tokenBreakdown: lastChatCw?.tokenBreakdown || lastChatWithCw?.chat?.chatStartMetadata?.contextWindowMetadata?.tokenBreakdown || null,
   });
 }
 

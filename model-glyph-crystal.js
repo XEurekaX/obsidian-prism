@@ -190,19 +190,17 @@
 
     const svgW = (c, z, v, i) => `<svg${c ? ` class="${c}"` : ''} width="${z}" height="${z}" viewBox="${v}" fill="none" aria-hidden="true">${i}</svg>`;
 
-    const renderSparkSvg = (z = 16, t = 'auto', m = false, c = '') =>
-      animatedIcons?.renderGoogleSparkOrbitSvg?.({ size: z, tier: t, monochrome: m, className: c }) ||
-      svgW(c, z, '0 0 24 24', `<path d="M12 1.2c.25 0 .47.17.53.41c.21.79.48 1.56.8 2.31c1.23 2.86 3.39 5.02 6.25 6.25c.75.32 1.52.59 2.31.8c.24.06.41.28.41.53s-.17.47-.41.53a16 16 0 0 0-2.31.8c-2.86 1.23-5.02 3.39-6.25 6.25c-.32.75-.59 1.52-.8 2.31a.55.55 0 0 1-.53.41a.55.55 0 0 1-.53-.41a16 16 0 0 0-.8-2.31c-1.23-2.86-3.39-5.02-6.25-6.25a16 16 0 0 0-2.31-.8A.55.55 0 0 1 1.2 12c0-.25.17-.47.41-.53c.79-.21 1.56-.48 2.31-.8c2.86-1.23 5.02-3.39 6.25-6.25c.32-.75.59-1.52.8-2.31c.06-.24.28-.41.53-.41Z" fill="${m ? 'currentColor' : '#669DF6'}"/>`);
+    const renderSparkSvg = (z = 15, t = 'auto', m = false, c = '') =>
+      svgW(c, z, '0 0 24 24', `<path class="ag-cs-glyph-body" d="M12 1.2c.25 0 .47.17.53.41c.21.79.48 1.56.8 2.31c1.23 2.86 3.39 5.02 6.25 6.25c.75.32 1.52.59 2.31.8c.24.06.41.28.41.53s-.17.47-.41.53a16 16 0 0 0-2.31.8c-2.86 1.23-5.02 3.39-6.25 6.25c-.32.75-.59 1.52-.8 2.31a.55.55 0 0 1-.53.41a.55.55 0 0 1-.53-.41a16 16 0 0 0-.8-2.31c-1.23-2.86-3.39-5.02-6.25-6.25a16 16 0 0 0-2.31-.8A.55.55 0 0 1 1.2 12c0-.25.17-.47.41-.53c.79-.21 1.56-.48 2.31-.8c2.86-1.23 5.02-3.39 6.25-6.25c.32-.75.59-1.52.8-2.31c.06-.24.28-.41.53-.41Z" fill="${m ? 'currentColor' : '#669DF6'}" fill-opacity="${t === 'low' ? '0.45' : '1'}"/>`);
 
     const buildBrandMarkSvg = (b, z = 14, t = 'auto', m = false) =>
       b === 'antigravity' ? renderSparkSvg(z, t, !!(m || readRootAccentTone() === 'mono'), '') : svgW('', z, '0 0 24 24', `<path d="${BRAND_PATHS[b] || BRAND_PATHS.gemini}" fill="currentColor" fill-rule="evenodd"/>`);
 
     const buildModelGlyphInnerSvg = (b, t, m = false) =>
       b === 'antigravity'
-        ? renderSparkSvg(16, t || 'auto', m, 'ag-cs-model-glyph-svg')
-        : svgW('ag-cs-model-glyph-svg', 16, '-4 -4 32 32',
-            '<g class="ag-cs-glyph-orbit-group"><ellipse class="ag-cs-glyph-orbit" cx="12" cy="12" rx="14.5" ry="6.2" transform="rotate(-24 12 12)"/><circle class="ag-cs-glyph-sat is-a" cx="25.2" cy="6.1" r="1.65"/><circle class="ag-cs-glyph-sat is-b" cx="-1.2" cy="17.9" r="1.25"/></g>' +
-            `<path class="ag-cs-glyph-body" d="${BRAND_PATHS[b] || BRAND_PATHS.gemini}" fill-rule="evenodd"/><circle class="ag-cs-glyph-core" cx="12" cy="12" r="${b === 'gemini' ? '2.7' : '2.1'}"/>` +
+        ? renderSparkSvg(15, t || 'auto', m, 'ag-cs-model-glyph-svg')
+        : svgW('ag-cs-model-glyph-svg', 15, '0 0 24 24',
+            `<path class="ag-cs-glyph-body" d="${BRAND_PATHS[b] || BRAND_PATHS.gemini}" fill-rule="evenodd"/>` +
             (t === 'fixed' ? '<g class="ag-cs-glyph-lock"><rect x="15.2" y="16.2" width="8.6" height="6.8" rx="1.6"/><path d="M17.3 16.2v-1.7a2.2 2.2 0 1 1 4.4 0v1.7" fill="none" stroke-width="1.5"/></g>' : ''));
 
     const syncModelGlyphOnButton = (b) => {
@@ -246,7 +244,7 @@
         if (cr || ga(g, 'data-brand') !== i.brand || ga(g, 'data-tier') !== i.tier || ga(g, 'data-selected') !== ss || ga(g, 'data-mono') !== ms) {
           sa(g, 'data-brand', i.brand); sa(g, 'data-tier', i.tier); sa(g, 'data-selected', ss); sa(g, 'data-mono', ms);
           mountNode(g, cloneCachedSvgElement(`pr:${i.brand}:${i.tier}:${ss}:${ms}`, buildPanelRowGlyphSvg(i.brand, i.tier, sel, isM)));
-          sp(g, 'opacity', sel ? '1' : '0.78'); sp(g, 'filter', sel && i.brand !== 'openai' && !isM ? 'drop-shadow(0 0 3px var(--glyph-glow))' : 'none');
+          sp(g, 'opacity', sel ? '1' : '0.78'); sp(g, 'filter', 'none');
         }
       }
     };

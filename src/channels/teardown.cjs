@@ -36,6 +36,9 @@ const REMOVE_EXPRESSION = `(() => {
       window.__agPrismTelemetry.destroy();
     }
   } catch (e) {}
+  try { (window.__agPrismOverviewContext || globalThis.__agPrismOverviewContext)?.destroy?.(); } catch (e) {}
+  try { document.getElementById?.('ag-prism-overview-context')?.remove?.(); } catch (e) {}
+  try { document.querySelectorAll?.('[data-ag-ov-open]')?.forEach?.((n) => { n.removeAttribute('data-ag-ov-open'); n.style?.removeProperty?.('--ag-ov-w'); }); } catch (e) {}
   try {
     if (window.__agPrismEffortSlider && typeof window.__agPrismEffortSlider.destroy === 'function') {
       window.__agPrismEffortSlider.destroy();
@@ -140,6 +143,7 @@ const REMOVE_EXPRESSION = `(() => {
   delete window.__agPrism;
   delete window.__agClaudeStyle;
   delete window.__agPrismTelemetry;
+  try { delete window.__agPrismOverviewContext; delete globalThis.__agPrismOverviewContext; delete window.__agPrismOverviewContextMod; delete globalThis.__agPrismOverviewContextMod; } catch {}
   delete window.__agPrismEffortSlider;
   delete window.__agPrismThought;
   delete window.__agPrismThoughtSettingsUi;

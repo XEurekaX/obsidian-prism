@@ -177,7 +177,8 @@ function preprocessPartToUnits(partName, rawSource, rootDir = path.resolve(__dir
     partName === 'pulse-vial-bridge.js' ||
     partName === 'settings-panel.js' ||
     partName === 'home-studio-panel.js' ||
-    partName === 'vendor/pulse-dashboard/inline-fallback.js'
+    partName === 'vendor/pulse-dashboard/inline-fallback.js' ||
+    partName === 'vendor/pulse-dashboard/overview-context-panel.js'
   ) {
     return [{ key: partName, src: minifyEmbeddedCssTemplate(glslCleaned), prefix: '' }];
   }
