@@ -2,19 +2,18 @@
 
 <img src="assets/logo.svg" width="96" height="96" alt="Obsidian Prism Logo" />
 
-# Obsidian Prism · 黑曜棱镜
+# Obsidian Prism · Flat & Claude-Style Overview Fork
 
-**为 Google Antigravity 打造的原生光学界面套件**
+**基于 [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism) (`v1.0.8-beta.4`) 的现代扁平化定制分支**
 
-四套深浅配色 · 会呼吸的 512K 上下文试管 · 推理等级滑块 · 像素伙伴 · 自定义动静态壁纸（Beta）· Chat 对话模式（Beta）
+四套深浅配色 · 右侧 Overview 三栏遥测（Context / Quota / Cache & Speed）· 扁平控件与纯平模型图标 · Overview 展开居中与宽表格防漂移 · 推理等级滑块 · 像素伙伴 · 自定义动静态壁纸（Beta）· Chat 对话模式（Beta）
 
-[**简体中文**](./README.md) · [**English**](./README.en.md) · [**更新日志 (CHANGELOG)**](./CHANGELOG.md) · [**下载安装包 (Releases)**](https://github.com/RMvdesi/obsidian-prism/releases) · [**问题反馈 (Issues)**](https://github.com/RMvdesi/obsidian-prism/issues)
+[**简体中文**](./README.md) · [**English**](./README.en.md) · [**更新日志 (CHANGELOG)**](./CHANGELOG.md) · [**本仓库提交记录 (Commits)**](https://github.com/XEurekaX/obsidian-prism/commits/main) · [**本仓库反馈 (Issues)**](https://github.com/XEurekaX/obsidian-prism/issues) · [**上游原仓库 (Upstream)**](https://github.com/RMvdesi/obsidian-prism)
 
 <p>
-  <a href="https://github.com/RMvdesi/obsidian-prism/releases"><img src="https://img.shields.io/github/v/release/RMvdesi/obsidian-prism?style=flat-square&color=3186ff&label=Release" alt="Latest Release" /></a>
-  <img src="https://img.shields.io/badge/Version-1.0.8--beta.4-0f172a?style=flat-square" alt="Version 1.0.8-beta.4" />
+  <img src="https://img.shields.io/badge/Base-v1.0.8--beta.4-0f172a?style=flat-square" alt="Base Version 1.0.8-beta.4" />
+  <img src="https://img.shields.io/badge/Fork-XEurekaX%2Fobsidian--prism-2563eb?style=flat-square" alt="Fork XEurekaX/obsidian-prism" />
   <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20Universal-1e293b?style=flat-square" alt="Platform" />
-  <a href="https://github.com/RMvdesi/obsidian-prism/actions"><img src="https://img.shields.io/github/actions/workflow/status/RMvdesi/obsidian-prism/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-2563eb?style=flat-square" alt="License: GPL-3.0" /></a>
   <a href="./NOTICE"><img src="https://img.shields.io/badge/Attribution-Required%20(NOTICE)-8b5cf6?style=flat-square" alt="Attribution Required" /></a>
 </p>
@@ -25,9 +24,14 @@
   <img src="assets/screenshots/hero-dark.webp" width="100%" alt="Obsidian Prism v1.0.8-beta.4 界面演示" />
 </picture>
 
-<sub>以上画面由离线渲染舞台直接运行本仓库前端源码逐帧录制，示例工作区与对话内容均为虚构。</sub>
+<sub>上方演示图为上游 `v1.0.8-beta.4` 原版效果预览；本 Fork 在此基础上进行了右侧遥测重构、全界面扁平化与宽表格/Overview 居中修复，详见下方改动列表。</sub>
 
 </div>
+
+> **衍生版本归属声明 (Derivative Attribution)**
+>
+> Built upon [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) by [@RMvdesi](https://github.com/RMvdesi), licensed under [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html). Upstream component notices are preserved in [`NOTICE`](./NOTICE) and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
+> 本仓库为社区定制 Fork，**非**原版官方发行；完整保留上游 `v1.0.8-beta.4` 架构、安全边界与全部测试门禁。
 
 > **非官方社区项目与商标免责声明 (Non-Affiliation Disclaimer)**
 >
@@ -36,10 +40,28 @@
 
 ---
 
+## 本 Fork 定制改动（对比上游 `v1.0.8-beta.4`）
+
+1. **右侧 Overview 面板统一三栏遥测（Claude Code 风格，替代底部 3D 试管条）**
+   - 隐藏输入框底部常驻的 3D 液体上下文试管与遥测条（`#ag-prism-pulse-bar` / `#ag-pulse-status-bar`），并将实时遥测统一接入 Antigravity 原生右侧 Overview 面板（独立模块 `vendor/pulse-dashboard/overview-context-panel.js`，接入 beta.4 Channel 13 遥测通道）。
+   - 拆分为 **`Context`**、**`Quota`**、**`Cache & Speed`** 三个**同级独立可展开/收起区块**，各配备 14px 单色线性 SVG 图标，收起时自动在标题右侧展示精简摘要：
+     - **Context**：读取宿主真实 `tokenBreakdown`（`vendor/pulse-dashboard/sidecars/panel/token-breakdown.mjs`），展示 `Messages`、`MCP tools`、`System tools`、`System prompt`、`Skills`、`Plugins`、`Rules`、`Subagents` 与 `Free space` 的 5px 扁平多色分段条、三列明细表、多子项折叠展开，以及 `>= 80%` 一键 `/compact`。
+     - **Quota**：扁平 `5h` / `Weekly` 双窗剩余进度条与重置倒计时，支持多额度池（如 `Gemini` / `Claude`）扁平分段切换。
+     - **Cache & Speed**：默认收起并在标题行常驻实时命中率与吞吐速率，展开后显示绿色命中率条、`Cached / Uncached`、`Cache write`、平均/最新 `tok/s`、`TTFT` 与输出 Token 统计。
+2. **现代扁平化视觉风格（对齐 Codex / Claude Code）**
+   - **输入框与模型选择器**：移除模型图标的轨道环、卫星点、核心白点与霓虹外发光，统一替换为 `15×15` 纯平纯色矢量品牌图标（完整保留 beta.4 新增的 DeepSeek / ZCode 图标）；隐藏 `.ag-pp-mini-keycap`（如 `10Ne` 元素周期表徽章）；模型选择按钮与 `+` 按钮从 `999px` 双层描边高光胶囊改为 `8px` 圆角无描边、无阴影扁平控件；移除发送按钮与输入卡片的顶部高光渐变。
+   - **首页 Home Studio 看板**：移除外卡顶部蓝色径向高光、白色内高光与彩虹流动边框；将 `概览 / 模型 / 模型配额` 与 `全部 / 30天 / 7天` 切换条从立体凹槽胶囊改为 `8px / 6px` 扁平分段控件；工作区下拉框、KPI 统计卡片、配额卡片与进度条全部去除内高光与渐变。
+3. **Overview 展开对称居中 & Markdown 宽表格防漂移**
+   - **对话居中**：展开右侧 Overview 面板时，在 `[data-testid="overview-panel-host"]` 上动态维护 `data-ag-ov-open="1"` 与 `--ag-ov-w`（严格 `0 :has()`），让对话区与输入框在 Overview 左侧可用空间内对称居中。
+   - **宽表格居中修复**：在 `data-ag-ov-open="1"` 状态下清零宿主透传给 `.md-table-bleed` 的 `--overview-panel-reserve`、`--overview-panel-gutter-reserve` 与 `--md-table-bleed-end-reserve`，彻底消除 Overview 宽度二次扣减引起的宽表格左漂移与右侧截断留白，并设置对称 `12px` 水平留白以避让左侧对话导航圆点（同时保留引用块/列表内嵌表格宽度约束）。
+
+---
+
 ## 亮点
 
 - **四套配色，一键换装**：深空黑曜、暖炭玄岩两套深色，白昼冷晶、暖白画册两套浅色，可跟随系统亮暗自动切换。
-- **看得见的上下文**：输入框旁的小试管实时显示 512K 上下文用量，点开就能看到用量拆分和配额剩余预测。
+- **右侧三栏上下文与配额遥测（本 Fork 定制）**：彻底清空底部输入框的冗余遥测条，在右侧 Overview 面板以三栏独立折叠视图实时呈现真实 `tokenBreakdown` 上下文拆分、5h/周配额与缓存命中/吐字速率。
+- **现代扁平控件与纯平模型图标（本 Fork 定制）**：去除 3D 胶囊高光、轨道光晕与元素徽章，首页看板、模型按钮、输入框与宽表格排版整体对齐 Codex / Claude Code 扁平极简观感。
 - **推理等级，一拨就换**：模型菜单里内置星空滑块；选中 Orchestrator 时，滑块会变成一条会折射光线的切工水晶。
 - **读得懂的思考过程与标题**：模型的思考内容支持实时转译成中文（沉浸 / 双语对照）与一键诊断，支持手动 HTTP/SOCKS5 代理、可选工具摘要与会话标题自动翻译。
 - **自定义动静态背景壁纸（Beta）**：位于设置「Beta 内容」分类，默认关闭零占用，支持纯本机只读加载自定义图片与 MP4/WebM 动态视频背景（实验性功能，交互与表现可能随版本持续调整）。
@@ -65,12 +87,12 @@
 | **白昼冷晶** | `lightPreset: "crystal"` | `#E8EEF6` | `#F4F7FB` | 冷调浅灰蓝侧栏与高明度工作区 |
 | **暖白画册** | `lightPreset: "alabaster"` | `#EBE6DC` | `#F6F4EE` | 暖白纸色背景，柔和对比度浅色配色 |
 
-### 2. 光学细节：上下文试管 · 推理滑块 · 切工水晶
+### 2. 光学细节：右侧三栏遥测 · 扁平模型图标 · 推理滑块
 
-点击底部试管可展开用量浮窗，查看上下文切片、5 小时配额与模型池余量；模型菜单里的推理等级滑块随档位点亮星辰，Orchestrator 则显示为切工水晶条。
+本 Fork 默认隐藏底部 3D 液体上下文试管，将 **Context / Quota / Cache & Speed** 以三个同级可独立折叠区块整合至右侧 Overview 面板，并将底部模型图标与按钮扁平化；模型菜单里的推理等级滑块与 Orchestrator 切工水晶条完整保留（下图为上游原版光学细节示意）：
 
 <p align="center">
-  <img src="assets/screenshots/optics.webp" width="100%" alt="512K 上下文试管、推理等级滑块与 Orchestrator 切工水晶" />
+  <img src="assets/screenshots/optics.webp" width="100%" alt="512K 上下文、推理等级滑块与 Orchestrator 切工水晶" />
 </p>
 
 ### 3. 像素伙伴
@@ -118,12 +140,26 @@
 
 ## 快速安装指南 (Quick Start)
 
-Obsidian Prism 提供 **「免环境图形安装包」** 与 **「源码部署原生插件」** 两种安装方式，原生兼容 **`Antigravity v2.33.0+`**（自动维护启动入口 `--remote-debugging-port=0` 并在客户端在线更新后支持一键带参重开恢复），刷新或重启客户端均自动生效，随时可无痕卸载还原：
+使用本 Fork 定制版推荐通过**方式一（源码部署原生插件）**安装，以便直接同步 `XEurekaX/obsidian-prism` 仓库的最新定制与上游合并，原生兼容 **`Antigravity v2.33.0+`**（自动维护启动入口 `--remote-debugging-port=0` 并在客户端在线更新后支持一键带参重开恢复），刷新或重启客户端均自动生效，随时可无痕卸载还原：
 
-### 方式一：图形化独立安装包（推荐普通用户 · 零外部依赖，免预装 Node.js）
-点击下方直链下载对应系统安装包（或前往 [**GitHub Releases**](https://github.com/RMvdesi/obsidian-prism/releases) 查看历史版本与 Beta 预发布版）：
-1. **Windows (`x64`)**：下载 [**`obsidian-prism-installer.exe`**](https://github.com/RMvdesi/obsidian-prism/releases/latest/download/obsidian-prism-installer.exe) 并双击运行，点击安装即可一键部署完整本地插件至 `~/.gemini/config/plugins/obsidian-prism`，自动复用 Antigravity 客户端内置运行时（无需系统预装 Node.js）无窗拉起全套功能与后台守护服务并注册开机自启；再次运行同一程序可一键干净卸载还原。
-2. **macOS (`Apple Silicon & Intel Universal`)**：下载 [**`Obsidian-Prism-macOS-universal.dmg`**](https://github.com/RMvdesi/obsidian-prism/releases/latest/download/Obsidian-Prism-macOS-universal.dmg)，挂载镜像并将 `Obsidian Prism.app` 拖入 `/Applications`（应用程序）文件夹，随后**双击运行一次 `Obsidian Prism.app`** 即可完成全套本地插件部署与 `LaunchAgent` 自启配置（同一应用亦提供一键卸载还原）。
+### 方式一：源码部署为 Antigravity 原生插件（推荐 · 同步本 Fork 更新）
+```bash
+git clone https://github.com/XEurekaX/obsidian-prism.git
+cd obsidian-prism
+
+# 部署至 ~/.gemini/config/plugins/obsidian-prism 并立即连接当前窗口
+npm run install:plugin
+```
+安装完成后打开 **设置 (Settings) → 外观 (Appearance)**，展开 **「Obsidian Prism · 黑曜棱镜」** 区域即可调整各项参数。
+
+> **关于版本更新来源的说明**
+> - **源码部署（推荐）**：`npm run install:plugin` 会写入 `repo-meta.json` 关联本地 Git 仓库，你在设置面板点击「检查 / 同步 Git 更新」时，后台守护会优先对 `origin`（即 `XEurekaX/obsidian-prism`）执行 `git fetch` 与 `git pull --ff-only` 并热重载，可自动获取本 Fork 的新提交。
+> - **独立图形安装包 / 官方 Releases**：插件内置的 Releases API（`sidecars/daemon/update-service.mjs`）目前仍指向上游 `RMvdesi/obsidian-prism`；若使用上游预编译安装包或通过 Releases 通道覆盖升级，将会切换回原版默认样式。
+
+### 方式二：上游原版图形化独立安装包（免预装 Node.js · 注意：不含本 Fork 定制）
+若仅需体验上游 `RMvdesi/obsidian-prism` 原版默认样式，可前往上游 [**GitHub Releases**](https://github.com/RMvdesi/obsidian-prism/releases) 下载对应系统安装包：
+1. **Windows (`x64`)**：下载 [**`obsidian-prism-installer.exe`**](https://github.com/RMvdesi/obsidian-prism/releases/latest/download/obsidian-prism-installer.exe) 并双击运行，即可部署完整本地插件至 `~/.gemini/config/plugins/obsidian-prism`；再次运行同一程序可一键干净卸载还原。
+2. **macOS (`Apple Silicon & Intel Universal`)**：下载 [**`Obsidian-Prism-macOS-universal.dmg`**](https://github.com/RMvdesi/obsidian-prism/releases/latest/download/Obsidian-Prism-macOS-universal.dmg)，挂载镜像并将 `Obsidian Prism.app` 拖入 `/Applications`，随后**双击运行一次 `Obsidian Prism.app`** 完成部署与 `LaunchAgent` 自启配置（同一应用亦提供一键卸载还原）。
 
 > **首次打开系统安全提示（未签名开源构建说明）**
 > - **Windows SmartScreen**：首次运行安装器若弹出「Windows 已保护你的电脑」，请点击 **「更多信息」→「仍要运行」**。
@@ -132,20 +168,10 @@ Obsidian Prism 提供 **「免环境图形安装包」** 与 **「源码部署�
 >   xattr -cr "/Applications/Obsidian Prism.app"
 >   ```
 
-### 方式二：源码部署为 Antigravity 原生插件（推荐开发者，支持面板内一键拉取 Git 更新）
-```bash
-git clone https://github.com/RMvdesi/obsidian-prism.git
-cd obsidian-prism
-
-# 部署至 ~/.gemini/config/plugins/obsidian-prism 并立即连接当前窗口
-npm run install:plugin
-```
-安装完成后打开 **设置 (Settings) → 外观 (Appearance)**，展开 **「Obsidian Prism · 黑曜棱镜」** 区域即可调整各项参数。
-
 ### AI 助手代装标准流程 & 思考翻译排查清单
-如果你使用 AI 助手（Claude Code、Cursor、Antigravity Agent 等）协助从源码安装，请**严格执行以下标准命令**完成部署与验收：
+如果你使用 AI 助手（Claude Code、Cursor、Antigravity Agent 等）协助从源码安装本 Fork，请**严格执行以下标准命令**完成部署与验收：
 ```bash
-git clone https://github.com/RMvdesi/obsidian-prism.git
+git clone https://github.com/XEurekaX/obsidian-prism.git
 cd obsidian-prism
 
 # 1. 必须执行完整本地插件部署（同步全部模块并启动后台常驻守护进程）
@@ -204,7 +230,7 @@ obsidian-prism/
 ├── host-workbench-enhancer.js          # 控制器 6：扩展面板主题同步桥、代码折叠与导轨大纲控制器
 ├── ui-runtime.js                       # 前端微内核：配置热同步、DOM 观察器与生命周期编排
 ├── sidecars/daemon/                    # 本地常驻守护服务 (设置/遥测/用量/Git/归档/思考/Omni/行内Diff/壁纸Beta)
-├── vendor/                             # 遥测 (v0.9.1)、滑块、思考转译、行内Diff、壁纸Beta、omni-viewer、sidebar-studio 与 host-i18n
+├── vendor/                             # 遥测 (v0.9.1 + 本Fork右侧Overview三栏面板 overview-context-panel.js 与 token-breakdown.mjs)、滑块、思考转译、行内Diff、壁纸Beta、omni-viewer、sidebar-studio 与 host-i18n
 └── installer/ & tools/                 # Windows (C#) / macOS (Swift) 原生插件安装器与工具链
 ```
 </details>

@@ -2,19 +2,18 @@
 
 <img src="assets/logo.svg" width="96" height="96" alt="Obsidian Prism Logo" />
 
-# Obsidian Prism
+# Obsidian Prism · Flat & Claude-Style Overview Fork
 
-**A native optical UI suite for Google Antigravity**
+**A modern flat-UI community fork of [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism) (`v1.0.8-beta.4`)**
 
-Four dark & daylight themes · A living 512K context vial · Reasoning effort slider · Pixel companions · Custom Static / Video Wallpaper (Beta) · Chat Mode (Beta)
+Four dark & daylight themes · Right-side Claude-style 3-section Overview telemetry (Context / Quota / Cache & Speed) · Modern flat controls & vector model icons · Balanced Overview centering & wide-table drift fix · Reasoning effort slider · Pixel companions · Custom Static / Video Wallpaper (Beta) · Chat Mode (Beta)
 
-[**简体中文**](./README.md) · [**English**](./README.en.md) · [**Changelog**](./CHANGELOG.md) · [**Releases**](https://github.com/RMvdesi/obsidian-prism/releases) · [**Issues**](https://github.com/RMvdesi/obsidian-prism/issues)
+[**简体中文**](./README.md) · [**English**](./README.en.md) · [**Changelog**](./CHANGELOG.md) · [**Fork Commits**](https://github.com/XEurekaX/obsidian-prism/commits/main) · [**Fork Issues**](https://github.com/XEurekaX/obsidian-prism/issues) · [**Upstream Repo**](https://github.com/RMvdesi/obsidian-prism)
 
 <p>
-  <a href="https://github.com/RMvdesi/obsidian-prism/releases"><img src="https://img.shields.io/github/v/release/RMvdesi/obsidian-prism?style=flat-square&color=3186ff&label=Release" alt="Latest Release" /></a>
-  <img src="https://img.shields.io/badge/Version-1.0.8--beta.4-0f172a?style=flat-square" alt="Version 1.0.8-beta.4" />
+  <img src="https://img.shields.io/badge/Base-v1.0.8--beta.4-0f172a?style=flat-square" alt="Base Version 1.0.8-beta.4" />
+  <img src="https://img.shields.io/badge/Fork-XEurekaX%2Fobsidian--prism-2563eb?style=flat-square" alt="Fork XEurekaX/obsidian-prism" />
   <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20Universal-1e293b?style=flat-square" alt="Platform" />
-  <a href="https://github.com/RMvdesi/obsidian-prism/actions"><img src="https://img.shields.io/github/actions/workflow/status/RMvdesi/obsidian-prism/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-2563eb?style=flat-square" alt="License: GPL-3.0" /></a>
   <a href="./NOTICE"><img src="https://img.shields.io/badge/Attribution-Required%20(NOTICE)-8b5cf6?style=flat-square" alt="Attribution Required" /></a>
 </p>
@@ -25,9 +24,14 @@ Four dark & daylight themes · A living 512K context vial · Reasoning effort sl
   <img src="assets/screenshots/hero-dark.webp" width="100%" alt="Obsidian Prism v1.0.8-beta.4 showcase" />
 </picture>
 
-<sub>Footage is rendered frame by frame by an offline stage that runs this repository's front-end source directly. All workspaces and conversations shown are fictional.</sub>
+<sub>The preview above shows upstream `v1.0.8-beta.4`. This fork builds on top of it with right-side 3-section Overview telemetry, Codex/Claude Code flat controls, and balanced conversation & wide-table centering (detailed below).</sub>
 
 </div>
+
+> **Derivative Attribution**
+>
+> Built upon [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) by [@RMvdesi](https://github.com/RMvdesi), licensed under [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html). Upstream component notices are preserved in [`NOTICE`](./NOTICE) and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
+> This repository is an independent community fork and is not an official unmodified release of Obsidian Prism; it preserves upstream `v1.0.8-beta.4` architecture, security boundaries, and all fitness gates.
 
 > **Non-Affiliation & Trademark Disclaimer**
 >
@@ -36,10 +40,28 @@ Four dark & daylight themes · A living 512K context vial · Reasoning effort sl
 
 ---
 
+## Fork Customizations (vs. Upstream `v1.0.8-beta.4`)
+
+1. **Right-Side Overview 3-Section Telemetry (Claude Code Style, Replacing Bottom 3D Vial Bar)**
+   - Hides the bottom composer 3D liquid vial & telemetry bar (`#ag-prism-pulse-bar` / `#ag-pulse-status-bar`) and unifies live telemetry inside Antigravity's native right-hand Overview panel via `vendor/pulse-dashboard/overview-context-panel.js` on beta.4 Channel 13.
+   - Splits telemetry into **three peer, independently collapsible sections** (`Context`, `Quota`, `Cache & Speed`), each with a 14px monochrome outline SVG icon and compact collapsed summaries:
+     - **Context**: Reads real host `tokenBreakdown` (`vendor/pulse-dashboard/sidecars/panel/token-breakdown.mjs`) to render a 5px flat multi-segment bar, 3-column breakdown table (`Messages`, `MCP tools`, `System tools`, `System prompt`, `Skills`, `Plugins`, `Rules`, `Subagents`, `Free space`), expandable item disclosures, and one-click `/compact` at `>= 80%`.
+     - **Quota**: Flat `5h` / `Weekly` remaining bars with reset ETA and flat segmented model-pool switching (e.g. `Gemini` / `Claude`).
+     - **Cache & Speed**: Collapsed by default with live hit-rate & throughput summary in the header; expands to show the hit-rate bar, `Cached / Uncached`, `Cache write`, average/latest `tok/s`, `TTFT`, and output token totals.
+2. **Modern Flat UI Styling (Codex / Claude Code Aesthetic)**
+   - **Composer & Model Selector**: Flattens model glyphs to crisp `15×15` solid vector icons (no orbit rings, satellites, core dot, or neon glow while keeping beta.4's DeepSeek / ZCode icons); hides `.ag-pp-mini-keycap` periodic-table badges (e.g. `10Ne`); turns the model selector and `+` button into borderless, shadowless `8px` flat controls; strips glossy top gradients from the send button and composer card.
+   - **Home Studio Dashboard**: Removes the top radial gloss, white specular bevels, and iridescent rim canvas from `.ag-cs-home-panel`; replaces 3D recessed pill troughs (`Overview / Models / Quotas`, `All / 30d / 7d`) with flat `8px / 6px` segmented controls; flattens workspace select, KPI stat cards, quota cards, and progress bars.
+3. **Balanced Overview Centering & Wide Markdown Table Fix**
+   - **Overview-Open Centering**: Dynamically stamps `data-ag-ov-open="1"` and `--ag-ov-w` (strictly `0 :has()`) on `[data-testid="overview-panel-host"]` so the conversation thread and composer center symmetrically to the left of the open Overview panel.
+   - **Wide Table Drift Fix**: Clears inherited `--overview-panel-reserve`, `--overview-panel-gutter-reserve`, and `--md-table-bleed-end-reserve` inside `data-ag-ov-open="1"` so `.md-table-bleed` never subtracts Overview width twice (fixing left-drifted / right-clipped tables), adds symmetric `12px` horizontal inset to clear the left conversation navigator dots, and preserves nested table constraints inside blockquotes/lists.
+
+---
+
 ## Highlights
 
 - **Four themes, one click**: Obsidian Dark and Warm Charcoal, plus Daylight Crystal and Warm Alabaster — with automatic light/dark following.
-- **Context you can see**: A tiny vial next to the composer shows live 512K context usage; click it for a usage breakdown and quota forecasts.
+- **Right-side 3-section Context, Quota & Cache telemetry (Fork)**: Keeps the bottom composer bar clutter-free by moving real `tokenBreakdown` context usage, 5h/weekly quota pools, and cache/throughput metrics into three independently collapsible sections in the right-hand Overview panel.
+- **Modern flat controls & vector model glyphs (Fork)**: Removes 3D pill bevels, orbit glows, and periodic keycap badges for a clean Codex / Claude Code look across Home Studio, composer controls, and symmetrically centered wide tables.
 - **Reasoning effort at your fingertips**: A starfield slider lives in the model menu; pick Orchestrator and it turns into a light-refracting cut-crystal bar.
 - **Thinking & titles you can read**: Translate the model's thinking in real time (Immersive or Stacked Bilingual) with 1-Click Diagnose, manual HTTP/SOCKS5 proxy, and optional tool-summary & session-title translation.
 - **Custom Static / Live Video Wallpaper (Beta)**: Located under Settings → **Beta**, off by default with zero overhead; loads local images and MP4/WebM videos read-only (experimental feature that may evolve across versions).
@@ -65,12 +87,12 @@ Four dark & daylight themes · A living 512K context vial · Reasoning effort sl
 | **Daylight Crystal** | `lightPreset: "crystal"` | `#E8EEF6` | `#F4F7FB` | Cool slate-blue sidebar paired with a bright workspace canvas |
 | **Warm Alabaster** | `lightPreset: "alabaster"` | `#EBE6DC` | `#F6F4EE` | Warm paper-tinted daylight palette with softer contrast |
 
-### 2. Optical Details: Context Vial · Effort Slider · Cut Crystal
+### 2. Optical Details: Right-Side 3-Section Telemetry · Flat Model Icons · Effort Slider
 
-Click the vial to open the usage popover with context slices, 5-hour quota and model-pool headroom. The effort slider lights up its starfield as you climb tiers, and Orchestrator appears as a cut-crystal bar.
+This fork hides the bottom 3D context vial by default, placing **Context / Quota / Cache & Speed** as three independently collapsible sections inside the right-hand Overview panel with flat model glyphs and composer controls, while preserving the model menu's starfield effort slider and Orchestrator cut-crystal bar (upstream visual preview below):
 
 <p align="center">
-  <img src="assets/screenshots/optics.webp" width="100%" alt="512K context vial, reasoning effort slider and Orchestrator cut crystal" />
+  <img src="assets/screenshots/optics.webp" width="100%" alt="512K context, reasoning effort slider and Orchestrator cut crystal" />
 </p>
 
 ### 3. Pixel Companions
@@ -118,12 +140,26 @@ Off by default — enable it under **Settings → Appearance → Beta**. A switc
 
 ## Quick Start
 
-Obsidian Prism provides **standalone GUI installers** (no Node.js required) and **source-based native plugin deployment**, natively compatible with **`Antigravity v2.33.0+`** (automatically maintaining `--remote-debugging-port=0` on launch shortcuts and offering one-click relaunch recovery after in-app updates), persisting cleanly across reloads and restarts:
+To use this customized fork and track updates from `XEurekaX/obsidian-prism`, install via **Option A (Native Plugin Deployment from Source)**. It is natively compatible with **`Antigravity v2.33.0+`** (automatically maintaining `--remote-debugging-port=0` on launch shortcuts and offering one-click relaunch recovery after in-app updates), persisting cleanly across reloads and restarts:
 
-### Option A: Standalone GUI Installer (Recommended · Zero External Dependencies, No Node.js Required)
-Download the latest installer directly below (or browse all versions & Beta pre-releases on [**GitHub Releases**](https://github.com/RMvdesi/obsidian-prism/releases)):
-1. **Windows (`x64`)**: Download [**`obsidian-prism-installer.exe`**](https://github.com/RMvdesi/obsidian-prism/releases/latest/download/obsidian-prism-installer.exe) and run it. With zero external runtime dependencies (no system Node.js installation needed), it deploys the complete local plugin to `~/.gemini/config/plugins/obsidian-prism`, reuses the bundled Antigravity runtime headlessly to activate the background daemon immediately, and registers background startup protection (re-run the same `.exe` anytime for a one-click clean uninstall).
-2. **macOS (`Apple Silicon & Intel Universal`)**: Download [**`Obsidian-Prism-macOS-universal.dmg`**](https://github.com/RMvdesi/obsidian-prism/releases/latest/download/Obsidian-Prism-macOS-universal.dmg), mount the disk image, drag `Obsidian Prism.app` into `/Applications`, and **double-click `Obsidian Prism.app` once** to complete local plugin deployment and `LaunchAgent` setup (the same app also provides one-click clean uninstall).
+### Option A: Native Plugin Deployment from Source (Recommended · Tracks This Fork)
+```bash
+git clone https://github.com/XEurekaX/obsidian-prism.git
+cd obsidian-prism
+
+# Deploy to ~/.gemini/config/plugins/obsidian-prism and attach to running windows
+npm run install:plugin
+```
+Then open **Settings → Appearance** in Antigravity to expand the **Obsidian Prism** control panel.
+
+> **Update Source Notes**
+> - **Source deployment (recommended)**: `npm run install:plugin` records your local clone in `repo-meta.json`. Clicking **Check / Sync Git Updates** in Settings fetches and fast-forwards `origin` (`XEurekaX/obsidian-prism`) with live hot-reload.
+> - **Standalone GUI installers / GitHub Releases**: The built-in Releases API (`sidecars/daemon/update-service.mjs`) still points to upstream `RMvdesi/obsidian-prism`. Installing upstream `.exe`/`.dmg` builds or applying a Release update will replace this fork with upstream stock styling.
+
+### Option B: Upstream Standalone GUI Installer (No Node.js Required · Upstream Stock Styling Only)
+If you want the unmodified upstream `RMvdesi/obsidian-prism` look, download from upstream [**GitHub Releases**](https://github.com/RMvdesi/obsidian-prism/releases):
+1. **Windows (`x64`)**: Download [**`obsidian-prism-installer.exe`**](https://github.com/RMvdesi/obsidian-prism/releases/latest/download/obsidian-prism-installer.exe) and run it to deploy to `~/.gemini/config/plugins/obsidian-prism` (re-run the same `.exe` anytime for one-click clean uninstall).
+2. **macOS (`Apple Silicon & Intel Universal`)**: Download [**`Obsidian-Prism-macOS-universal.dmg`**](https://github.com/RMvdesi/obsidian-prism/releases/latest/download/Obsidian-Prism-macOS-universal.dmg), drag `Obsidian Prism.app` into `/Applications`, and **double-click `Obsidian Prism.app` once** to complete deployment and `LaunchAgent` setup.
 
 > **First-Launch OS Security Prompt (Open-Source Build Note)**
 > - **Windows SmartScreen**: Because the installer is built independently without a commercial EV code-signing certificate, if Windows shows *"Windows protected your PC"*, click **More info → Run anyway**.
@@ -132,20 +168,10 @@ Download the latest installer directly below (or browse all versions & Beta pre-
 >   xattr -cr "/Applications/Obsidian Prism.app"
 >   ```
 
-### Option B: Native Plugin Deployment from Source (Recommended for Developers)
-```bash
-git clone https://github.com/RMvdesi/obsidian-prism.git
-cd obsidian-prism
-
-# Deploy to ~/.gemini/config/plugins/obsidian-prism and attach to running windows
-npm run install:plugin
-```
-Then open **Settings → Appearance** in Antigravity to expand the **Obsidian Prism** control panel.
-
 ### Standard AI-Assisted Install Workflow & Thought Translator Checklist
-If you ask an AI coding assistant (Claude Code, Cursor, Antigravity Agent, etc.) to install Obsidian Prism from source, **always run these two commands in order**:
+If you ask an AI coding assistant (Claude Code, Cursor, Antigravity Agent, etc.) to install this fork from source, **always run these two commands in order**:
 ```bash
-git clone https://github.com/RMvdesi/obsidian-prism.git
+git clone https://github.com/XEurekaX/obsidian-prism.git
 cd obsidian-prism
 
 # 1. Full local plugin deployment (syncs all modules and starts the persistent background daemon)
@@ -204,7 +230,7 @@ obsidian-prism/
 ├── host-workbench-enhancer.js          # Controller 6: Extension panel theme bridge, code fold & rail outline
 ├── ui-runtime.js                       # Frontend microkernel: fast config sync & lifecycle orchestration
 ├── sidecars/daemon/                    # Persistent local daemon (settings/metrics/usage/repo/archiver/thought/omni/inline-diff/wallpaper-beta)
-├── vendor/                             # Telemetry (v0.9.1), effort-slider, thought-translator, inline-diff, wallpaper-beta, omni-viewer, sidebar-studio & host-i18n
+├── vendor/                             # Telemetry (v0.9.1 + fork right-side 3-section overview-context-panel.js & token-breakdown.mjs), effort-slider, thought-translator, inline-diff, wallpaper-beta, omni-viewer, sidebar-studio & host-i18n
 └── installer/ & tools/                 # Windows (C#) / macOS (Swift) native-plugin installers & scripts
 ```
 </details>
