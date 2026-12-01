@@ -2298,3 +2298,23 @@ test('overview-context-panel mounts unified right-side Context/Quota/Cache&Speed
     if (prevDoc !== undefined) globalThis.document = prevDoc;
   }
 });
+
+test('style.css clears native Overview table end-reserve when data-ag-ov-open=1 so wide Markdown tables stay centered without double subtraction', () => {
+  const css = fs.readFileSync(path.join(ROOT_DIR, 'style.css'), 'utf8');
+  assert.ok(
+    css.includes('[data-testid="overview-panel-host"][data-ag-ov-open="1"]>div.flex-1.min-w-0.h-full{padding-right:clamp(0px,calc(100% - 760px),var(--ag-ov-w,332px))!important;--overview-panel-reserve:0px!important;--overview-panel-gutter-reserve:0px!important}'),
+    'open Overview wrapper must zero inherited --overview-panel-reserve and --overview-panel-gutter-reserve'
+  );
+  assert.ok(
+    css.includes('[data-testid="overview-panel-host"][data-ag-ov-open="1"]>div.flex-1.min-w-0.h-full .md-table-bleed{--md-table-bleed-end-reserve:0px!important}'),
+    'open Overview .md-table-bleed must zero --md-table-bleed-end-reserve'
+  );
+  assert.ok(
+    css.includes('[data-testid="conversation-view"] .md-table-bleed .md-table-host[data-width-mode="full"]{width:calc(100cqw - 2 * var(--md-table-bleed-inset) - var(--md-table-end-reserve))}'),
+    'full-mode bleeding table must subtract symmetric 2 * inset'
+  );
+  assert.ok(
+    css.includes('[data-testid="conversation-view"] .md-table-bleed :is(.bleed-contain,blockquote,.markdown-alert,li,td,th) .md-table-host[data-width-mode]{width:auto;max-width:100%}'),
+    'nested tables inside blockquotes/lists must remain constrained to container width'
+  );
+});
