@@ -2365,3 +2365,23 @@ test('model-glyph-crystal skips injecting duplicate .ag-cs-model-glyph when host
     if (prevDoc !== undefined) globalThis.document = prevDoc;
   }
 });
+
+test('style.css flattens step-plan card and strips top glow wash, prism rim, and rainbow spinner', () => {
+  const css = fs.readFileSync(path.join(ROOT_DIR, 'style.css'), 'utf8');
+  assert.ok(
+    css.includes('html[data-ag-cs-style]:not(#_){& [data-testid="step-plan"]{border-radius:10px!important;background-color:var(--card,#141418)!important;background-image:none!important;'),
+    'flat step-plan card override must strip radial gradient background-image and use clean flat surface'
+  );
+  assert.ok(
+    css.includes('&[data-ag-sp-running="1"]::after{display:none!important;animation:none!important;background:none!important}&>.ag-cs-prism-rim-cv{display:none!important;opacity:0!important}'),
+    'flat step-plan override must disable running ::after breathing glow and prism-rim canvas'
+  );
+  assert.ok(
+    css.includes('& [data-testid="step-plan"] [data-testid="status-loading-spinner"]{background:transparent!important;box-shadow:none!important;&::before{background:conic-gradient(from 0deg,color-mix(in srgb,var(--foreground) 14%,transparent) 0deg 245deg,color-mix(in srgb,var(--foreground) 68%,transparent) 360deg)!important;'),
+    'step-plan active spinner must replace 4-color rainbow ring with calm monochrome arc and zero outer glow'
+  );
+  assert.ok(
+    css.includes('html[data-ag-cs-style][data-ag-cs-theme="light"]:not(#_){& [data-testid="step-plan"]{background-color:var(--card,#FFF)!important;background-image:none!important;border-color:rgba(15,23,42,.09)!important;box-shadow:0 1px 2px rgba(15,23,42,.04)!important}'),
+    'light theme flat step-plan override must use crisp flat white card without blue border or specular glow'
+  );
+});
