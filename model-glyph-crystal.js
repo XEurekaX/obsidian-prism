@@ -203,11 +203,13 @@
             `<path class="ag-cs-glyph-body" d="${BRAND_PATHS[b] || BRAND_PATHS.gemini}" fill-rule="evenodd"/>` +
             (t === 'fixed' ? '<g class="ag-cs-glyph-lock"><rect x="15.2" y="16.2" width="8.6" height="6.8" rx="1.6"/><path d="M17.3 16.2v-1.7a2.2 2.2 0 1 1 4.4 0v1.7" fill="none" stroke-width="1.5"/></g>' : ''));
 
+    const hasNativeModelIcon = (el) => Boolean(el && qs(el, '[data-testid="model-selector-icon"], img[data-icon], svg[data-icon]'));
+
     const syncModelGlyphOnButton = (b) => {
       if (!b) return null;
       qa(b, '.ag-cs-effort-badge, [data-ag-cs-effort]').forEach((e) => { ra(e, 'data-ag-cs-effort'); e[K_CL].remove('ag-cs-effort-badge'); });
       const i = parseModelTriggerInfo(b);
-      if (!isComposerRestyleEnabled()) { qa(b, '.ag-cs-model-glyph').forEach((n) => n.remove()); return i; }
+      if (!isComposerRestyleEnabled() || hasNativeModelIcon(b)) { qa(b, '.ag-cs-model-glyph').forEach((n) => n.remove()); return i; }
       let g = qs(b, '.ag-cs-model-glyph'), cr = false;
       if (!g) { g = mk('span', 'ag-cs-model-glyph'); sa(g, 'data-icon', '1'); sa(g, A_AH, 'true'); sa(g, A_NI); sa(g, A_OW, '1'); cr = true; }
       if (b.firstChild !== g) b.insertBefore(g, b.firstChild);
@@ -233,7 +235,7 @@
       for (const r of qa(p, '[role="menuitem"], [role="option"], button')) {
         if (cl(r, '.ces-ag-section, [data-testid="orchestrator-effort-bar"]') || cl(r[K_PE], '[role="menuitem"], [role="option"], button')) continue;
         const lbl = readButtonLabelWithoutGlyph(r);
-        if (!PANEL_MODEL_ROW_RE.test(lbl)) { clearPanelRowGlyphs(r); continue; }
+        if (!PANEL_MODEL_ROW_RE.test(lbl) || hasNativeModelIcon(r)) { clearPanelRowGlyphs(r); continue; }
         const i = parseModelLabelInfo(lbl), sel = isPanelRowSelected(r);
         let fc = null; if (r.children) for (const c of r.children) if (!clHas(c, 'ag-cs-model-glyph')) { fc = c; break; }
         const tp = fc && (qs(fc, '[data-testid="model-selector-effort-group"]') || /\bflex\b|\bitems-center\b/.test(String(fc.className || ''))) ? fc : r;

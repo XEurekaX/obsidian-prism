@@ -2317,4 +2317,51 @@ test('style.css clears native Overview table end-reserve when data-ag-ov-open=1 
     css.includes('[data-testid="conversation-view"] .md-table-bleed :is(.bleed-contain,blockquote,.markdown-alert,li,td,th) .md-table-host[data-width-mode]{width:auto;max-width:100%}'),
     'nested tables inside blockquotes/lists must remain constrained to container width'
   );
+  assert.ok(
+    css.includes('[data-md-table]>table.md-table-el>:is(thead,tbody)>tr>:is(th,td)>div{max-width:none!important}'),
+    'Markdown table cell inner wrapper must remove fixed 320px max-width so Fill/full tables wrap to actual cell width'
+  );
+});
+
+test('model-glyph-crystal skips injecting duplicate .ag-cs-model-glyph when host renders native model-selector-icon', () => {
+  const env = createPulseMockEnv();
+  const prevDoc = globalThis.document;
+  globalThis.document = env.doc;
+  try {
+    const mgMod = require(path.join(ROOT_DIR, 'model-glyph-crystal.js'));
+    const ctl = mgMod.createModelGlyphCrystalController({
+      isDestroyed: () => false,
+      isComposerRestyleEnabled: () => true,
+      isZh: () => true,
+      isDarkTheme: () => false,
+      motionReduced: () => true,
+      getMinFrameGapMs: () => 16,
+      canMountRealCanvas: () => false,
+      getLastPointerPos: () => null,
+      setAttrIfChanged: () => {},
+      getCfg: () => ({}),
+    });
+
+    const btn = env.doc.createElement('button');
+    btn.setAttribute('data-testid', 'model-selector-trigger');
+    const nativeIcon = env.doc.createElement('img');
+    nativeIcon.setAttribute('data-testid', 'model-selector-icon');
+    nativeIcon.setAttribute('data-icon', '');
+    const lbl = env.doc.createElement('span');
+    lbl.textContent = 'Gemini 4 Neon Extra High';
+    btn.appendChild(nativeIcon);
+    btn.appendChild(lbl);
+    env.doc.body.appendChild(btn);
+
+    const stale = env.doc.createElement('span');
+    stale.className = 'ag-cs-model-glyph';
+    btn.insertBefore(stale, btn.firstChild);
+
+    const info = ctl.syncModelGlyphOnButton(btn);
+    assert.equal(info.brand, 'gemini');
+    assert.equal(btn.querySelector('.ag-cs-model-glyph'), null, 'duplicate custom glyph must be removed when native model-selector-icon is present');
+    assert.equal(btn.querySelector('[data-testid="model-selector-icon"]'), nativeIcon, 'native host logo must be preserved');
+  } finally {
+    if (prevDoc !== undefined) globalThis.document = prevDoc;
+  }
 });
